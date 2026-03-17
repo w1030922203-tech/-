@@ -1,0 +1,8 @@
+<!-- eth.svg -->
+<svg width="72" height="72" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="36" cy="36" r="34" fill="#627EEA"/>
+  <polygon points="36,18 36,34 50,40" fill="white" opacity="0.6"/>
+  <polygon points="36,18 22,40 36,34" fill="white"/>
+  <polygon points="36,54 36,38 22,42" fill="white" opacity="0.6"/>
+  <polygon points="36,54 50,42 36,38" fill="white"/>
+</svg>

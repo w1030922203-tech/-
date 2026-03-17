@@ -1,0 +1,175 @@
+/* activity.wxss */
+.act-page { padding-bottom: 60rpx; }
+
+.act-hero {
+  position: relative;
+  padding: 60rpx 32rpx 48rpx;
+  text-align: center;
+  overflow: hidden;
+  background: linear-gradient(160deg, #1a0f2e 0%, #0a0a12 100%);
+}
+
+.act-hero-glow {
+  position: absolute;
+  top: -80rpx; left: 50%;
+  transform: translateX(-50%);
+  width: 400rpx; height: 400rpx;
+  background: radial-gradient(circle, rgba(245,158,11,0.2) 0%, transparent 65%);
+  border-radius: 50%;
+}
+
+.act-hero-title {
+  display: block;
+  font-size: 52rpx;
+  font-weight: 800;
+  color: #f59e0b;
+  margin-bottom: 12rpx;
+  position: relative;
+}
+
+.act-hero-sub {
+  display: block;
+  font-size: 26rpx;
+  color: rgba(255,255,255,0.5);
+  position: relative;
+}
+
+/* 奖励卡 */
+.prize-card { margin: 16rpx 24rpx; }
+
+.pc-header {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-bottom: 24rpx;
+}
+
+.pc-icon-wrap {
+  width: 72rpx; height: 72rpx;
+  border-radius: 16rpx;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 36rpx;
+  flex-shrink: 0;
+}
+
+.pc-info { flex: 1; }
+.pc-name { display: block; font-size: 32rpx; font-weight: 700; color: #fff; }
+.pc-desc { display: block; font-size: 22rpx; margin-top: 4rpx; }
+
+.pc-amount {
+  display: flex;
+  align-items: baseline;
+  gap: 8rpx;
+  justify-content: center;
+  margin: 24rpx 0;
+}
+
+.pc-currency { font-size: 40rpx; color: #f59e0b; font-weight: 700; }
+.pc-num { font-size: 80rpx; font-weight: 800; color: #f59e0b; line-height: 1; }
+.pc-unit { font-size: 28rpx; color: rgba(255,255,255,0.5); }
+
+.pc-rule {
+  background: rgba(255,255,255,0.03);
+  border-radius: 12rpx;
+  padding: 20rpx;
+  margin-bottom: 24rpx;
+}
+
+.pr-title {
+  display: block;
+  font-size: 22rpx;
+  color: rgba(255,255,255,0.4);
+  margin-bottom: 8rpx;
+  text-transform: uppercase;
+  letter-spacing: 1rpx;
+}
+
+.pr-text {
+  display: block;
+  font-size: 26rpx;
+  color: rgba(255,255,255,0.7);
+  line-height: 1.6;
+}
+
+/* 邀请进度 */
+.invite-progress { margin-bottom: 24rpx; }
+
+.ip-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12rpx;
+}
+
+.ip-label { font-size: 26rpx; color: rgba(255,255,255,0.6); }
+.ip-count { font-size: 26rpx; font-weight: 600; }
+
+.ip-bar {
+  height: 12rpx;
+  background: rgba(255,255,255,0.08);
+  border-radius: 6rpx;
+  overflow: hidden;
+}
+
+.ip-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f59e0b, #d97706);
+  border-radius: 6rpx;
+  transition: width 0.5s ease;
+  min-width: 0;
+}
+
+/* 中奖名单 */
+.winners-wrap { margin-top: 24rpx; border-top: 1rpx solid rgba(255,255,255,0.07); padding-top: 20rpx; }
+
+.winners-title {
+  display: block;
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.5);
+  margin-bottom: 12rpx;
+}
+
+.winner-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  padding: 10rpx 0;
+  border-bottom: 1rpx solid rgba(255,255,255,0.04);
+}
+
+.wr-name { flex: 1; font-size: 26rpx; color: #fff; }
+.wr-time { font-size: 22rpx; }
+.wr-amount { font-size: 26rpx; font-weight: 700; }
+
+/* 邀请入口 */
+.invite-card {
+  margin: 8rpx 24rpx;
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  padding: 28rpx 32rpx;
+}
+
+.invite-icon { font-size: 40rpx; flex-shrink: 0; }
+.invite-info { flex: 1; }
+.invite-title { display: block; font-size: 30rpx; font-weight: 600; color: #fff; margin-bottom: 6rpx; }
+.invite-desc { display: block; font-size: 24rpx; }
+.invite-arrow { font-size: 40rpx; }
+
+/* 规则卡 */
+.rules-card { margin: 8rpx 24rpx; }
+
+.rules-title {
+  display: block;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 20rpx;
+}
+
+.rules-item {
+  display: block;
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.5);
+  line-height: 1.7;
+  margin-bottom: 8rpx;
+}

@@ -1,0 +1,127 @@
+<view class="page-container">
+
+  <!-- 未登录 -->
+  <view wx:if="{{!hasLogin}}">
+    <view class="login-card">
+      <view class="lc-avatar-wrap"><text class="lc-avatar-icon">👤</text></view>
+      <text class="lc-title">还未登录</text>
+      <text class="lc-desc">登录后参与数据记录活动，赢取积分奖励</text>
+      <button class="btn-primary" style="width:400rpx;margin:0 auto" bindtap="goToRegister">立即登录 / 注册</button>
+    </view>
+  </view>
+
+  <!-- 已登录 -->
+  <view wx:else>
+
+    <!-- 审核状态 Banner -->
+    <view class="status-banner status-pending" wx:if="{{statusBanner && statusBanner.type==='pending'}}">
+      <text class="sb-icon">⏳</text>
+      <text class="sb-msg">{{statusBanner.msg}}</text>
+    </view>
+    <view class="status-banner status-rejected" wx:if="{{statusBanner && statusBanner.type==='rejected'}}">
+      <text class="sb-icon">❌</text>
+      <text class="sb-msg">{{statusBanner.msg}}</text>
+      <text class="sb-action" bindtap="goToRegister">重新申请</text>
+    </view>
+
+    <!-- 用户信息卡 -->
+    <view class="user-card" bindtap="goToEditProfile">
+      <image class="user-avatar" src="{{userInfo.avatar || '/images/default-avatar.png'}}" mode="aspectFill"/>
+      <view class="user-meta">
+        <view class="user-name-row">
+          <text class="user-nickname">{{userInfo.nickname || '参赛者'}}</text>
+        </view>
+        <text class="user-sig text-muted">{{userInfo.signature || '点击设置个人签名'}}</text>
+        <view class="row" style="gap:12rpx;margin-top:12rpx">
+          <view class="badge badge-green" wx:if="{{userInfo.status==='approved'}}">✓ 已认证</view>
+          <view class="badge badge-yellow" wx:elif="{{userInfo.status==='pending'}}">审核中</view>
+          <view class="badge badge-red" wx:else>未认证</view>
+          <text class="user-uid text-muted">{{userInfo.exchange}} · UID:{{userInfo.uid}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 竞赛数据摘要 -->
+    <view class="section-pad" wx:if="{{stats}}">
+      <view class="stats-card card">
+        <view class="card-title"><text>我的竞赛数据</text></view>
+        <view class="stats-grid">
+          <view class="sg-item">
+            <text class="sg-val text-gold">{{stats.monthRank ? '第'+stats.monthRank+'名' : '统计中'}}</text>
+            <text class="sg-label">本月排名</text>
+          </view>
+          <view class="sg-item">
+            <text class="sg-val {{stats.monthRate>=0?'text-up':'text-down'}}">{{stats.monthRate>=0?'+':''}}{{stats.monthRate}}%</text>
+            <text class="sg-label">月数据走势</text>
+          </view>
+          <view class="sg-item">
+            <text class="sg-val text-accent">{{stats.monthDays}}/25 天</text>
+            <text class="sg-label">月榜统计</text>
+          </view>
+          <view class="sg-item">
+            <text class="sg-val {{stats.totalRate>=0?'text-up':'text-down'}}">{{stats.totalRate>=0?'+':''}}{{stats.totalRate}}%</text>
+            <text class="sg-label">累计数据走势</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 功能菜单 -->
+    <view class="section-pad">
+      <view class="menu-group card" style="padding:0;overflow:hidden">
+
+        <view class="menu-item" bindtap="goToApiConfig">
+          <text class="mi-icon">🔑</text>
+          <text class="mi-text">API 配置</text>
+          <text class="mi-arrow">›</text>
+        </view>
+
+        <view class="menu-item" bindtap="goToPartner">
+          <text class="mi-icon">💎</text>
+          <text class="mi-text">奖励余额</text>
+          <text class="mi-sub text-gold" wx:if="{{partnerEarnings>0}}">¥{{partnerEarnings}}</text>
+          <text class="mi-arrow">›</text>
+        </view>
+
+        <view class="menu-item" bindtap="goToActivity">
+          <text class="mi-icon">🎁</text>
+          <text class="mi-text">天天有奖</text>
+          <view class="badge badge-red" style="font-size:18rpx">HOT</view>
+          <text class="mi-arrow">›</text>
+        </view>
+
+        <view class="menu-item" bindtap="goToNotifications">
+          <text class="mi-icon">🔔</text>
+          <text class="mi-text">消息通知</text>
+          <text class="mi-arrow">›</text>
+        </view>
+
+        <view class="menu-item" bindtap="goToPrivacy">
+          <text class="mi-icon">🔒</text>
+          <text class="mi-text">隐私设置</text>
+          <text class="mi-sub text-muted">{{privacyText}}</text>
+          <text class="mi-arrow">›</text>
+        </view>
+
+        <view class="menu-item" bindtap="clearCache">
+          <text class="mi-icon">🗑</text>
+          <text class="mi-text">清除缓存</text>
+          <text class="mi-arrow">›</text>
+        </view>
+
+        <view class="menu-item" bindtap="goToAdmin" wx:if="{{userInfo.isAdmin}}">
+          <text class="mi-icon">⚙️</text>
+          <text class="mi-text">管理后台</text>
+          <text class="mi-arrow">›</text>
+        </view>
+
+      </view>
+    </view>
+
+    <!-- 退出 -->
+    <view class="section-pad">
+      <button class="btn-secondary" bindtap="logout" style="color:#ef4444;border-color:rgba(239,68,68,0.3)">退出登录</button>
+    </view>
+
+  </view>
+</view>

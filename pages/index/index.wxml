@@ -1,0 +1,132 @@
+<view class="page-container idx-page">
+
+  <!-- Hero -->
+  <view class="hero">
+    <view class="hero-glow"></view>
+    <view class="hero-inner">
+      <text class="hero-title">光合竞技</text>
+      <text class="hero-sub">多平台数据可视化工具</text>
+    </view>
+    <view class="notice-bar">
+      <text class="nb-icon">📢</text>
+      <text class="nb-text">{{notices[noticeIndex]}}</text>
+    </view>
+  </view>
+
+  <!-- ① 天天有奖 Banner（重要引流，放最顶部） -->
+  <view class="activity-banner" bindtap="goToActivity">
+    <view class="ab-left">
+      <text class="ab-emoji">🎁</text>
+      <view class="ab-info">
+        <text class="ab-title">天天有奖 · 每日100U</text>
+        <text class="ab-desc">注册后分享小程序即可参与，周周1000U大奖</text>
+      </view>
+    </view>
+    <view class="ab-btn">立即参与 ›</view>
+  </view>
+
+  <!-- ② 奖池简报 -->
+  <view class="prize-row">
+    <view class="prize-mini">
+      <text class="pm-label">月度奖池</text>
+      <text class="pm-amount">1700U</text>
+      <text class="pm-rule">25天参赛资格</text>
+    </view>
+    <view class="prize-divider"></view>
+    <view class="prize-mini">
+      <text class="pm-label">年度奖池</text>
+      <text class="pm-amount">17000U</text>
+      <text class="pm-rule">250天参赛资格</text>
+    </view>
+    <view class="prize-divider"></view>
+    <view class="prize-mini">
+      <text class="pm-label">总榜</text>
+      <text class="pm-amount">永久</text>
+      <text class="pm-rule">无时间限制</text>
+    </view>
+  </view>
+
+  <!-- ③ 我的参赛状态（已登录） -->
+  <view class="section-wrap" wx:if="{{hasLogin && myStats}}">
+    <view class="my-card">
+      <view class="mc-header">
+        <text class="mc-title">我的本月状态</text>
+        <view class="badge badge-green" wx:if="{{myStats.monthDays >= 25}}">月榜资格✓</view>
+        <view class="badge badge-yellow" wx:else>再{{25 - myStats.monthDays}}天获资格</view>
+      </view>
+      <view class="mc-grid">
+        <view class="mc-item">
+          <text class="mc-val {{myStats.monthRate >= 0 ? 'text-up' : 'text-down'}}">{{myStats.monthRate >= 0 ? '+' : ''}}{{myStats.monthRate}}%</text>
+          <text class="mc-label">本月数据走势</text>
+        </view>
+        <view class="mc-item">
+          <text class="mc-val text-accent">{{myStats.monthDays}}/25 天</text>
+          <text class="mc-label">统计天数</text>
+        </view>
+        <view class="mc-item">
+          <text class="mc-val text-gold" wx:if="{{myStats.monthRank}}">第{{myStats.monthRank}}名</text>
+          <text class="mc-val text-muted" wx:else>统计中</text>
+          <text class="mc-label">当前排名</text>
+        </view>
+        <view class="mc-item">
+          <text class="mc-val">${{myStats.totalAssets}}</text>
+          <text class="mc-label">总资产</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 未登录引导 -->
+  <view class="section-wrap" wx:if="{{!hasLogin}}">
+    <view class="join-card">
+      <text class="jc-title">🏆 加入数据记录活动</text>
+      <text class="jc-desc">通过专属推荐链接在交易所注册，参与月度/年度数据排名，赢取积分奖励</text>
+      <button class="btn-primary" bindtap="goToRegister" style="margin-top:24rpx">立即注册参与</button>
+    </view>
+  </view>
+
+  <!-- ④ 快速入口 -->
+  <view class="section-wrap">
+    <view class="quick-grid">
+      <view class="quick-item" bindtap="goToRanking">
+        <text class="qi-icon">🏆</text><text class="qi-label">完整排行</text>
+      </view>
+      <view class="quick-item" bindtap="goToAssets">
+        <text class="qi-icon">💰</text><text class="qi-label">我的表现</text>
+      </view>
+      <view class="quick-item" bindtap="goToApiConfig">
+        <text class="qi-icon">🔑</text><text class="qi-label">API配置</text>
+      </view>
+      <view class="quick-item" bindtap="goToPartner">
+        <text class="qi-icon">💎</text><text class="qi-label">奖励余额</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- ⑤ 本月榜单 Top3 -->
+  <view class="section-wrap">
+    <view class="section-header">
+      <text class="sh-title">本月榜单 Top3</text>
+      <text class="sh-more text-accent" bindtap="goToRanking">完整排行榜 ›</text>
+    </view>
+    <view class="top3-card" wx:if="{{monthTop3.length > 0}}">
+      <view class="top3-row" wx:for="{{monthTop3}}" wx:key="rank" bindtap="goToUserDetail" data-userid="{{item.userId}}">
+        <text class="t3-medal">{{item.rank===1?'🥇':item.rank===2?'🥈':'🥉'}}</text>
+        <image class="t3-avatar" src="{{item.avatar || '/images/default-avatar.png'}}" mode="aspectFill"/>
+        <view class="t3-info">
+          <text class="t3-name">{{item.nickname}}</text>
+          <text class="t3-days text-muted">统计{{item.days}}天{{item.qualified?' ✓':' (无资格)'}}</text>
+        </view>
+        <view class="t3-right">
+          <text class="t3-rate {{item.rate>=0?'text-up':'text-down'}}">{{item.rate>=0?'+':''}}{{item.rate}}%</text>
+          <text class="t3-prize text-gold" wx:if="{{item.qualified}}">+{{item.rank===1?'1000':item.rank===2?'500':'200'}}U</text>
+        </view>
+      </view>
+    </view>
+    <view class="empty-state" wx:else style="padding:60rpx 0">
+      <text class="empty-icon">🏁</text>
+      <text class="empty-desc">本月暂无参赛数据，快去绑定API开始统计</text>
+    </view>
+  </view>
+
+</view>

@@ -1,0 +1,19 @@
+<view class="page-container" style="padding:32rpx 24rpx">
+  <view class="card">
+    <!-- 头像 -->
+    <view class="avatar-wrap" bindtap="chooseAvatar">
+      <image class="ep-avatar" src="{{avatar||'/images/default-avatar.png'}}" mode="aspectFill"/>
+      <view class="avatar-edit-badge">✏️</view>
+    </view>
+    <text style="display:block;text-align:center;font-size:24rpx;color:rgba(255,255,255,0.4);margin-bottom:32rpx">点击修改头像</text>
+    <view class="input-wrap">
+      <text class="input-label">昵称</text>
+      <input class="input-field" placeholder="输入昵称" value="{{nickname}}" bindinput="onNicknameInput" maxlength="20"/>
+    </view>
+    <view class="input-wrap">
+      <text class="input-label">个人签名</text>
+      <textarea class="input-field" placeholder="介绍一下自己..." value="{{signature}}" bindinput="onSignatureInput" maxlength="100" style="height:160rpx;padding:16rpx;line-height:1.6"/>
+    </view>
+    <button class="btn-primary" bindtap="save" loading="{{loading}}">保存</button>
+  </view>
+</view>

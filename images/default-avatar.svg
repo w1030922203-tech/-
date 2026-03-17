@@ -1,0 +1,6 @@
+<!-- default-avatar.svg -->
+<svg width="120" height="120" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="60" cy="60" r="58" fill="#1a1a2e" stroke="#00d4ff" stroke-width="2"/>
+  <circle cx="60" cy="45" r="20" fill="#00d4ff"/>
+  <path d="M30 100C30 75 42 65 60 65C78 65 90 75 90 100" fill="#00d4ff"/>
+</svg>

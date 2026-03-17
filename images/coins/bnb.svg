@@ -1,0 +1,9 @@
+<!-- bnb.svg -->
+<svg width="72" height="72" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="36" cy="36" r="34" fill="#F3BA2F"/>
+  <path d="M28 36L36 28L44 36L36 44L28 36Z" fill="white"/>
+  <path d="M36 16L40 20L36 24L32 20L36 16Z" fill="white"/>
+  <path d="M36 48L40 52L36 56L32 52L36 48Z" fill="white"/>
+  <path d="M16 36L20 40L24 36L20 32L16 36Z" fill="white"/>
+  <path d="M48 36L52 40L56 36L52 32L48 36Z" fill="white"/>
+</svg>

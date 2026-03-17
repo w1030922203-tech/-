@@ -1,0 +1,6 @@
+<!-- assets.svg -->
+<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="24" cy="24" r="14" stroke="#666" stroke-width="2" fill="none"/>
+  <path d="M24 16V24L30 30" stroke="#666" stroke-width="2" fill="none"/>
+  <circle cx="24" cy="24" r="3" fill="#666"/>
+</svg>

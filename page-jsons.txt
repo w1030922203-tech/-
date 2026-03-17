@@ -1,0 +1,59 @@
+// 这是生成脚本，不是实际文件
+// 以下是每个页面的 .json 配置内容
+
+// pages/index/index.json
+{
+  "usingComponents": {},
+  "enablePullDownRefresh": true,
+  "navigationBarTitleText": "光合视界"
+}
+
+// pages/ranking/ranking.json
+{
+  "usingComponents": {},
+  "enablePullDownRefresh": true,
+  "navigationBarTitleText": "排行榜"
+}
+
+// pages/assets/assets.json
+{
+  "usingComponents": {},
+  "enablePullDownRefresh": true,
+  "navigationBarTitleText": "我的表现"
+}
+
+// pages/profile/profile.json
+{
+  "usingComponents": {},
+  "navigationBarTitleText": "我的"
+}
+
+// pages/register/register.json
+{
+  "usingComponents": {},
+  "navigationBarTitleText": "注册参赛"
+}
+
+// pages/api-config/api-config.json
+{
+  "usingComponents": {},
+  "navigationBarTitleText": "API 配置"
+}
+
+// pages/activity/activity.json
+{
+  "usingComponents": {},
+  "navigationBarTitleText": "天天有奖"
+}
+
+// pages/notifications/notifications.json
+{
+  "usingComponents": {},
+  "navigationBarTitleText": "消息通知"
+}
+
+// pages/admin/admin.json
+{
+  "usingComponents": {},
+  "navigationBarTitleText": "管理后台"
+}

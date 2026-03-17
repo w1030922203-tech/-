@@ -1,0 +1,174 @@
+<view class="page-container ud-page">
+
+  <!-- 顶部用户信息卡片 -->
+  <view class="ud-header-card" wx:if="{{userInfo}}">
+    <view class="ud-user-row">
+      <view class="ud-avatar-wrap">
+        <image class="ud-avatar" src="{{userInfo.avatar||'/images/default-avatar.png'}}" mode="aspectFill"/>
+        <view class="ud-rank-tag" wx:if="{{rankInfo && rankInfo.monthRank <= 10}}">
+          <text>TOP{{rankInfo.monthRank}}</text>
+        </view>
+      </view>
+      <view class="ud-user-info">
+        <text class="ud-name">{{userInfo.nickname}}</text>
+        <view class="ud-meta">
+          <text class="ud-exchange">{{userInfo.exchange || 'Binance'}}</text>
+          <text class="ud-dot">·</text>
+          <text class="ud-days">{{rankInfo ? rankInfo.monthDays : 0}}天</text>
+        </view>
+      </view>
+      <button class="ud-follow-btn {{isFollowing?'is-following':''}}" bindtap="toggleFollow">
+        {{isFollowing?'已关注':'+ 关注'}}
+      </button>
+    </view>
+  </view>
+
+  <!-- 核心数据 -->
+  <view class="ud-stats-card" wx:if="{{canViewAssets && !assetsLoading}}">
+    <!-- 总收益率 -->
+    <view class="ud-main-rate">
+      <view class="ud-rate-label">累计数据</view>
+      <view class="ud-rate-value {{totalRate>=0?'up':'down'}}">
+        {{totalRate>=0?'+':''}}{{totalRate}}%
+      </view>
+      <view class="ud-rate-sub">
+        累计数据 <text class="{{profitAmount>=0?'up':'down'}}">{{profitAmount>=0?'+':''}}${{profitAmount}}</text>
+      </view>
+    </view>
+
+    <!-- 数据网格 -->
+    <view class="ud-stats-grid">
+      <view class="ud-stat-item">
+        <text class="ud-stat-value">${{totalAssets}}</text>
+        <text class="ud-stat-label">账户积分</text>
+      </view>
+      <view class="ud-stat-item">
+        <text class="ud-stat-value {{monthRate>=0?'up':'down'}}">{{monthRate>=0?'+':''}}{{monthRate}}%</text>
+        <text class="ud-stat-label">月数据</text>
+      </view>
+      <view class="ud-stat-item">
+        <text class="ud-stat-value {{yearRate>=0?'up':'down'}}">{{yearRate>=0?'+':''}}{{yearRate}}%</text>
+        <text class="ud-stat-label">年数据</text>
+      </view>
+      <view class="ud-stat-item">
+        <text class="ud-stat-value gold">{{rankInfo?'#'+rankInfo.monthRank:'--'}}</text>
+        <text class="ud-stat-label">{{rankingTab==='year'?'年榜排名':rankingTab==='total'?'总榜排名':'月榜排名'}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 私密提示 -->
+  <view wx:if="{{!canViewAssets}}" class="ud-private">
+    <text class="ud-private-icon">🔒</text>
+    <text>该用户设置了资产隐私</text>
+  </view>
+
+  <!-- 加载中 -->
+  <view wx:if="{{assetsLoading}}" class="ud-loading">
+    <view class="ud-spinner"></view>
+    <text>加载中...</text>
+  </view>
+
+  <!-- 收益率走势 -->
+  <view class="ud-chart-card" wx:if="{{canViewAssets && !assetsLoading}}">
+    <view class="ud-chart-header">
+      <text class="ud-chart-title">数据走势</text>
+      <view class="ud-chart-tabs">
+        <view class="ud-tab {{activeRange==='30d'?'active':''}}" bindtap="switchRange" data-r="30d">1 月</view>
+        <view class="ud-tab {{activeRange==='90d'?'active':''}}" bindtap="switchRange" data-r="90d">3 月</view>
+        <view class="ud-tab {{activeRange==='1y'?'active':''}}" bindtap="switchRange" data-r="1y">1 年</view>
+      </view>
+    </view>
+
+    <view class="ud-chart-wrap">
+      <ec-canvas id="mychart-dom-line" canvas-id="mychart-line" ec="{{ec}}" wx:if="{{chartData.length>0}}"></ec-canvas>
+      <view class="ud-chart-empty" wx:else>暂无数据</view>
+    </view>
+  </view>
+
+  <!-- 当前持仓 -->
+  <view class="ud-positions-card" wx:if="{{canViewAssets && !assetsLoading}}">
+    <view class="ud-pos-header">
+      <text class="ud-pos-title">操作鉴赏</text>
+      <text class="ud-pos-count" wx:if="{{contractHoldings.length>0}}">{{contractHoldings.length}}个</text>
+    </view>
+
+    <view class="ud-pos-list" wx:if="{{contractHoldings.length>0}}">
+      <view class="ud-pos-item {{item.side==='SHORT'?'short':item.side==='LONG'?'long':''}}" wx:for="{{contractHoldings}}" wx:key="symbol">
+        <view class="ud-pos-top">
+          <view class="ud-pos-left">
+            <image class="ud-pos-icon" src="/images/coins/{{item.symbolLower}}.svg" mode="aspectFit" binderror="onImgErr" data-idx="{{index}}"/>
+            <view class="ud-pos-info">
+              <text class="ud-pos-symbol">{{item.symbolName}}</text>
+              <view class="ud-pos-tag-wrap">
+                <text class="ud-pos-tag {{item.side==='SHORT'?'tag-short':item.side==='LONG'?'tag-long':''}}">{{item.side==='SHORT'?'南下':item.side==='LONG'?'北上':item.accountLabel}}</text>
+                <text class="ud-pos-leverage" wx:if="{{item.leverage}}">{{item.leverage}}x</text>
+              </view>
+            </view>
+          </view>
+          <view class="ud-pos-right">
+            <text class="ud-pos-rate {{item.pnlRate>=0?'up':'down'}}">{{item.pnlRate>=0?'+':''}}{{item.pnlRate}}%</text>
+            <text class="ud-pos-pnl {{item.pnlRate>=0?'up':'down'}}">{{item.pnlAmt>=0?'+':''}}${{item.pnlAmt}}</text>
+          </view>
+        </view>
+        <view class="ud-pos-bottom">
+          <view class="ud-pos-cell">
+            <text class="ud-cell-label">持有数量</text>
+            <text class="ud-cell-value">{{item.amount}}</text>
+          </view>
+          <view class="ud-pos-cell">
+            <text class="ud-cell-label">开始位置</text>
+            <text class="ud-cell-value">${{item.entryPrice}}</text>
+          </view>
+          <view class="ud-pos-cell">
+            <text class="ud-cell-label">标记位置</text>
+            <text class="ud-cell-value">${{item.markPrice}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="ud-pos-empty" wx:if="{{contractHoldings.length===0}}">
+      <text>暂无持仓</text>
+    </view>
+
+    <view class="ud-balance-row" wx:if="{{contractBalance>0}}">
+      <text>合约账户余额</text>
+      <text>${{contractBalance}}</text>
+    </view>
+  </view>
+
+  <!-- 评论 -->
+  <view class="ud-comments-card">
+    <view class="ud-com-header">
+      <text class="ud-com-title">发言</text>
+      <text class="ud-com-count" wx:if="{{comments.length>0}}">{{comments.length}}条</text>
+    </view>
+
+    <view class="ud-com-input-row">
+      <input class="ud-com-input" placeholder="说点什么..." placeholder-class="ud-placeholder"
+             value="{{myComment}}" bindinput="onCommentInput" confirm-type="send" bindconfirm="postComment"/>
+      <button class="ud-com-send" bindtap="postComment" disabled="{{!myComment || postLoading}}">
+        {{postLoading?'...':'发送'}}
+      </button>
+    </view>
+
+    <view class="ud-com-list" wx:if="{{comments.length>0}}">
+      <view class="ud-com-item" wx:for="{{comments}}" wx:key="_id">
+        <image class="ud-com-avatar" src="{{item.userAvatar||'/images/default-avatar.png'}}" mode="aspectFill"/>
+        <view class="ud-com-body">
+          <view class="ud-com-meta">
+            <text class="ud-com-name">{{item.userNickname}}</text>
+            <text class="ud-com-time">{{item.timeAgo}}</text>
+          </view>
+          <text class="ud-com-content">{{item.content}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="ud-com-empty" wx:if="{{comments.length===0}}">
+      <text class="text-muted">暂无发言，来说两句吧~</text>
+    </view>
+  </view>
+
+</view>

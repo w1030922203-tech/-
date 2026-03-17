@@ -1,0 +1,5 @@
+<!-- empty.svg -->
+<svg width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="100" cy="100" r="80" stroke="#333" stroke-width="4" stroke-dasharray="10 5"/>
+  <text x="100" y="110" font-family="Arial" font-size="60" fill="#333" text-anchor="middle">∅</text>
+</svg>

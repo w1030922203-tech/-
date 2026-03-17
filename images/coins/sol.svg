@@ -1,0 +1,7 @@
+<!-- sol.svg -->
+<svg width="72" height="72" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="36" cy="36" r="34" fill="#14F195"/>
+  <path d="M20 28L28 20H48L40 28H20Z" fill="#1a1a2e"/>
+  <path d="M20 40L28 32H48L40 40H20Z" fill="#1a1a2e"/>
+  <path d="M20 52L28 44H48L40 52H20Z" fill="#1a1a2e"/>
+</svg>

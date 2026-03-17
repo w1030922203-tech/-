@@ -1,0 +1,91 @@
+<view class="page-container partner-page">
+  <!-- 未登录 -->
+  <view wx:if="{{!hasLogin}}" class="empty-state" style="padding-top:160rpx">
+    <text class="empty-icon">💎</text>
+    <text class="empty-title">登录后查看奖励余额</text>
+    <button class="btn-primary" style="margin-top:32rpx;width:400rpx" bindtap="goLogin">去登录</button>
+  </view>
+
+  <view wx:else>
+    <!-- 奖励概览卡 -->
+    <view class="earnings-hero">
+      <view class="eh-bg"></view>
+      <text class="eh-label">我的奖励余额</text>
+      <view class="eh-amount">
+        <text class="eh-dollar">¥</text>
+        <text class="eh-num">{{earnings}}</text>
+        <text class="eh-unit">积分</text>
+      </view>
+      <text class="eh-desc">邀请下级用户，永久享受其返佣的 50% 分红</text>
+      <button class="btn-primary" style="margin-top:24rpx" bindtap="applyWithdraw" disabled="{{earnings<=0}}">申请兑换</button>
+    </view>
+
+    <!-- 邀请数据 -->
+    <view class="section-pad">
+      <view class="invite-card card">
+        <view class="ic-header">
+          <text class="ic-title">邀请数据</text>
+          <text class="ic-count text-accent">共邀请 {{inviteCount}} 人</text>
+        </view>
+        <view class="ic-explain">
+          <text class="ice-text">💡 通过你的专属链接注册的用户将永久绑定在你名下，平台每月核算他们贡献的返佣并给你发放50%分红到余额。</text>
+        </view>
+        <view class="ic-actions">
+          <button class="btn-secondary ic-btn" bindtap="copyInviteLink">复制邀请链接</button>
+          <button class="btn-primary ic-btn" bindtap="shareInvite">分享给好友</button>
+        </view>
+        <view class="ic-detail" bindtap="viewInviteDetail" wx:if="{{inviteCount>0}}">
+          <text class="text-accent">查看邀请名单 ›</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 邀请列表 -->
+    <view class="section-pad" wx:if="{{inviteList.length>0}}">
+      <view class="card" style="padding:0;overflow:hidden">
+        <view style="padding:24rpx 28rpx;border-bottom:1rpx solid rgba(255,255,255,0.07)">
+          <text style="font-size:28rpx;font-weight:600;color:#fff">我的下级用户</text>
+        </view>
+        <view class="invite-row" wx:for="{{inviteList}}" wx:key="openid">
+          <text class="ir-name">{{item.nickname||'用户'}}</text>
+          <text class="ir-exchange text-muted">{{item.exchange}}</text>
+          <view class="badge {{item.status==='approved'?'badge-green':'badge-yellow'}}">
+            {{item.status==='approved'?'已审核':'审核中'}}
+          </view>
+          <text class="ir-time text-muted">{{item.joinDate}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 兑换记录 -->
+    <view class="section-pad" wx:if="{{withdrawHistory.length>0}}">
+      <view class="card" style="padding:0;overflow:hidden">
+        <view style="padding:24rpx 28rpx;border-bottom:1rpx solid rgba(255,255,255,0.07)">
+          <text style="font-size:28rpx;font-weight:600;color:#fff">兑换记录</text>
+        </view>
+        <view class="wd-row" wx:for="{{withdrawHistory}}" wx:key="_id">
+          <view>
+            <text class="wd-amount text-gold">${{item.amount}}</text>
+            <text class="wd-time text-muted">{{item.createdAt}}</text>
+          </view>
+          <view class="badge {{item.status==='approved'?'badge-green':item.status==='pending'?'badge-yellow':'badge-red'}}">
+            {{item.status==='approved'?'已兑换':item.status==='pending'?'审核中':'已拒绝'}}
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 规则说明 -->
+    <view class="section-pad">
+      <view class="rule-card card">
+        <text class="rule-title">📋 奖励规则</text>
+        <text class="rule-item">• 通过你的专属邀请链接注册的用户永久绑定在你名下</text>
+        <text class="rule-item">• 每月平台核算下级用户贡献的返佣，给你发放 50%</text>
+        <text class="rule-item">• 奖励发放到余额后可申请兑换</text>
+        <text class="rule-item">• 最低兑换金额：10 积分</text>
+        <text class="rule-item">• 点击申请兑换即可，无需填写地址</text>
+        <text class="rule-item">• 管理员根据您的信息审核发放</text>
+      </view>
+    </view>
+  </view>
+</view>

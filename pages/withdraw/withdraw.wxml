@@ -1,0 +1,28 @@
+<view class="page-container wd-page">
+  <view class="wd-card card">
+    <text class="wd-title">申请提现</text>
+    <text class="wd-available">可用余额：<text class="text-gold">${{earnings}} USDT</text></text>
+    <view class="input-wrap" style="margin-top:24rpx">
+      <text class="input-label">提现金额（USDT）<text style="color:rgba(255,255,255,0.35);font-size:22rpx"> 最低10U</text></text>
+      <input class="input-field" type="digit" placeholder="输入提现金额" value="{{amount}}" bindinput="onAmountInput"/>
+    </view>
+    <view class="input-wrap">
+      <text class="input-label">收款网络</text>
+      <picker range="{{networks}}" value="0" bindchange="onNetworkChange">
+        <view class="input-field network-picker">{{network}} ▼</view>
+      </picker>
+    </view>
+    <view class="input-wrap">
+      <text class="input-label">USDT 收款地址</text>
+      <input class="input-field" placeholder="粘贴你的USDT地址（{{network}}网络）" value="{{address}}" bindinput="onAddressInput"/>
+    </view>
+    <view class="input-wrap">
+      <text class="input-label">备注（选填）</text>
+      <input class="input-field" placeholder="可以留下联系方式等" value="{{remark}}" bindinput="onRemarkInput"/>
+    </view>
+    <view class="warn-box">
+      <text class="warn-text">⚠️ 请仔细核对地址和网络，发错无法找回</text>
+    </view>
+    <button class="btn-primary" style="margin-top:32rpx" bindtap="submit" loading="{{submitting}}" disabled="{{submitting}}">提交提现申请</button>
+  </view>
+</view>

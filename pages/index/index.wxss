@@ -1,0 +1,103 @@
+.idx-page { padding-bottom: 40rpx; }
+
+/* Hero */
+.hero {
+  position: relative; overflow: hidden;
+  padding: 56rpx 32rpx 44rpx;
+  background: linear-gradient(160deg, #0f0f22 0%, #1a0f2e 50%, #0a1628 100%);
+}
+.hero-glow {
+  position: absolute; top: -80rpx; right: -80rpx;
+  width: 500rpx; height: 500rpx;
+  background: radial-gradient(circle, rgba(0,212,255,0.15) 0%, transparent 65%);
+  border-radius: 50%;
+}
+.hero-inner { position: relative; margin-bottom: 28rpx; }
+.hero-title { display:block; font-size:52rpx; font-weight:800; color:#fff; letter-spacing:-1rpx; }
+.hero-sub   { display:block; font-size:24rpx; color:rgba(255,255,255,0.45); margin-top:8rpx; }
+.notice-bar {
+  display:flex; align-items:center; gap:12rpx; position:relative;
+  background:rgba(0,212,255,0.08); border:1rpx solid rgba(0,212,255,0.2);
+  border-radius:12rpx; padding:14rpx 20rpx;
+}
+.nb-icon { font-size:26rpx; flex-shrink:0; }
+.nb-text  { font-size:24rpx; color:#00d4ff; flex:1; }
+
+/* 天天有奖 Banner */
+.activity-banner {
+  display:flex; align-items:center; justify-content:space-between;
+  margin: 16rpx 24rpx;
+  background: linear-gradient(135deg, rgba(245,158,11,0.15), rgba(239,68,68,0.1));
+  border:1rpx solid rgba(245,158,11,0.3);
+  border-radius:20rpx; padding:24rpx 28rpx;
+}
+.activity-banner:active { opacity:.85; }
+.ab-left { display:flex; align-items:center; gap:16rpx; flex:1; }
+.ab-emoji { font-size:48rpx; flex-shrink:0; }
+.ab-title { display:block; font-size:28rpx; font-weight:700; color:#f59e0b; margin-bottom:4rpx; }
+.ab-desc  { display:block; font-size:22rpx; color:rgba(255,255,255,0.5); }
+.ab-btn { font-size:26rpx; font-weight:700; color:#f59e0b; flex-shrink:0; }
+
+/* 奖池行 */
+.prize-row {
+  display:flex; align-items:center;
+  margin: 0 24rpx 16rpx;
+  background:#12121e; border:1rpx solid rgba(255,255,255,0.07);
+  border-radius:16rpx; padding:20rpx 0;
+}
+.prize-mini { flex:1; text-align:center; }
+.pm-label  { display:block; font-size:22rpx; color:rgba(255,255,255,0.4); margin-bottom:6rpx; }
+.pm-amount { display:block; font-size:36rpx; font-weight:800; color:#f59e0b; }
+.pm-rule   { display:block; font-size:20rpx; color:rgba(255,255,255,0.3); margin-top:4rpx; }
+.prize-divider { width:1rpx; height:60rpx; background:rgba(255,255,255,0.07); }
+
+/* 我的状态 */
+.section-wrap { padding: 0 24rpx; margin-bottom:16rpx; }
+.my-card { background:#12121e; border:1rpx solid rgba(255,255,255,0.07); border-radius:20rpx; padding:28rpx; }
+.mc-header { display:flex; align-items:center; gap:12rpx; margin-bottom:24rpx; }
+.mc-title  { font-size:28rpx; font-weight:600; color:#fff; flex:1; }
+.mc-grid   { display:grid; grid-template-columns:1fr 1fr; gap:20rpx; }
+.mc-item   { text-align:center; }
+.mc-val    { display:block; font-size:36rpx; font-weight:700; color:#fff; margin-bottom:6rpx; }
+.mc-label  { display:block; font-size:22rpx; color:rgba(255,255,255,0.4); }
+
+/* 未登录 */
+.join-card {
+  background:#12121e; border:1rpx solid rgba(0,212,255,0.15);
+  border-radius:20rpx; padding:36rpx; text-align:center;
+}
+.jc-title { display:block; font-size:36rpx; font-weight:700; color:#fff; margin-bottom:16rpx; }
+.jc-desc  { display:block; font-size:26rpx; color:rgba(255,255,255,0.45); line-height:1.7; }
+
+/* 区块头 */
+.section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16rpx; }
+.sh-title { font-size:30rpx; font-weight:700; color:#fff; }
+.sh-more  { font-size:26rpx; }
+
+/* Top3 */
+.top3-card { background:#12121e; border:1rpx solid rgba(255,255,255,0.07); border-radius:20rpx; overflow:hidden; }
+.top3-row {
+  display:flex; align-items:center; gap:16rpx;
+  padding:20rpx 24rpx; border-bottom:1rpx solid rgba(255,255,255,0.05);
+}
+.top3-row:last-child { border-bottom:none; }
+.top3-row:active { background:rgba(255,255,255,0.03); }
+.t3-medal  { font-size:40rpx; width:48rpx; text-align:center; flex-shrink:0; }
+.t3-avatar { width:72rpx; height:72rpx; border-radius:50%; background:#1a1a2e; flex-shrink:0; }
+.t3-info   { flex:1; min-width:0; }
+.t3-name   { display:block; font-size:28rpx; font-weight:600; color:#fff; margin-bottom:4rpx; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.t3-days   { display:block; font-size:22rpx; }
+.t3-right  { text-align:right; flex-shrink:0; }
+.t3-rate   { display:block; font-size:32rpx; font-weight:700; margin-bottom:4rpx; }
+.t3-prize  { display:block; font-size:22rpx; }
+
+/* 快速入口 */
+.quick-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16rpx; }
+.quick-item {
+  background:#12121e; border:1rpx solid rgba(255,255,255,0.07);
+  border-radius:20rpx; padding:28rpx 0;
+  display:flex; flex-direction:column; align-items:center; gap:12rpx;
+}
+.quick-item:active { opacity:.7; }
+.qi-icon  { font-size:44rpx; }
+.qi-label { font-size:22rpx; color:rgba(255,255,255,0.7); }

@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>光合视界 · 管理后台</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,'PingFang SC',sans-serif;background:#0a0a12;color:#e2e8f0;min-height:100vh}
+input,textarea,select{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:10px 14px;color:#fff;font-size:14px;width:100%}
+input:focus,textarea:focus{outline:none;border-color:#00d4ff}
+.btn{padding:10px 20px;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;transition:opacity .2s}
+.btn:hover{opacity:.85} .btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-primary{background:linear-gradient(135deg,#00d4ff,#0099cc);color:#0a0a12}
+.btn-danger{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff}
+.btn-success{background:linear-gradient(135deg,#10b981,#059669);color:#fff}
+.btn-warn{background:linear-gradient(135deg,#f59e0b,#d97706);color:#0a0a12}
+.btn-sm{padding:6px 14px;font-size:13px;border-radius:6px}
+.btn-outline{background:rgba(255,255,255,0.06);color:#fff;border:1px solid rgba(255,255,255,0.12)}
+
+/* Layout */
+.login-wrap{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.login-box{width:100%;max-width:400px;background:#12121e;border:1px solid rgba(0,212,255,0.2);border-radius:16px;padding:40px}
+.login-logo{text-align:center;font-size:48px;margin-bottom:16px}
+.login-title{text-align:center;font-size:24px;font-weight:700;margin-bottom:32px}
+.fg{margin-bottom:16px}
+.fg label{display:block;font-size:13px;color:rgba(255,255,255,0.5);margin-bottom:6px}
+
+.app{display:none}
+.header{display:flex;align-items:center;justify-content:space-between;background:#0f0f1e;border-bottom:1px solid rgba(255,255,255,0.07);padding:16px 24px}
+.header-title{font-size:20px;font-weight:700;background:linear-gradient(90deg,#00d4ff,#7b2cbf);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header-right{display:flex;gap:12px;align-items:center}
+
+.stats-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding:16px 24px;background:#0f0f1e;border-bottom:1px solid rgba(255,255,255,0.07)}
+.stat-card{background:#12121e;border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:16px;text-align:center}
+.stat-num{font-size:28px;font-weight:700;display:block}.stat-num.c1{color:#00d4ff}.stat-num.c2{color:#f59e0b}.stat-num.c3{color:#10b981}.stat-num.c4{color:#ef4444}.stat-num.c5{color:#7b2cbf}
+.stat-label{font-size:12px;color:rgba(255,255,255,0.4);margin-top:4px;display:block}
+
+.sidebar-layout{display:grid;grid-template-columns:200px 1fr;min-height:calc(100vh - 120px)}
+.sidebar{background:#0f0f1e;border-right:1px solid rgba(255,255,255,0.07);padding:16px 0}
+.sidebar-item{display:flex;align-items:center;gap:10px;padding:12px 20px;font-size:14px;color:rgba(255,255,255,0.5);cursor:pointer;border-left:3px solid transparent;transition:all .2s}
+.sidebar-item:hover{background:rgba(255,255,255,0.03);color:#fff}
+.sidebar-item.active{background:rgba(0,212,255,0.08);color:#00d4ff;border-left-color:#00d4ff}
+.sidebar-item .badge{background:#ef4444;color:#fff;font-size:11px;padding:2px 6px;border-radius:10px;margin-left:auto}
+.content-area{padding:20px 24px;overflow-y:auto}
+
+.panel{background:#12121e;border:1px solid rgba(255,255,255,0.07);border-radius:12px;overflow:hidden;margin-bottom:20px}
+.panel-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.07);font-weight:600}
+.panel-body{padding:20px}
+
+table{width:100%;border-collapse:collapse}
+th{background:rgba(255,255,255,0.04);padding:10px 14px;text-align:left;font-size:12px;color:rgba(255,255,255,0.4);border-bottom:1px solid rgba(255,255,255,0.07)}
+td{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.05);font-size:13px;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,0.02)}
+
+.badge{display:inline-block;padding:3px 8px;border-radius:10px;font-size:11px;font-weight:600}
+.bg{background:rgba(16,185,129,0.15);color:#10b981}
+.by{background:rgba(245,158,11,0.15);color:#f59e0b}
+.br{background:rgba(239,68,68,0.15);color:#ef4444}
+.bb{background:rgba(0,212,255,0.1);color:#00d4ff}
+.bgr{background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.5)}
+
+.modal-mask{position:fixed;inset:0;background:rgba(0,0,0,0.7);display:none;align-items:center;justify-content:center;z-index:999;padding:20px}
+.modal-box{background:#1a1a2e;border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:28px;width:100%;max-width:500px}
+.modal-title{font-size:18px;font-weight:700;margin-bottom:20px}
+.modal-btns{display:flex;gap:12px;margin-top:20px}
+
+.empty{text-align:center;padding:48px;color:rgba(255,255,255,0.3);font-size:15px}
+.tag-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tag{display:inline-flex;align-items:center;gap:6px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.2);color:#ef4444;padding:4px 12px;border-radius:16px;font-size:13px}
+.tag .del{cursor:pointer;opacity:.6}.tag .del:hover{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- 登录 -->
+<div id="loginWrap" class="login-wrap">
+  <div class="login-box">
+    <div class="login-logo">⚙️</div>
+    <div class="login-title" style="color:#fff">管理后台</div>
+    <div class="fg"><label>管理员密码</label><input type="password" id="pwd" placeholder="输入密码" onkeydown="if(event.key==='Enter')login()"></div>
+    <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="login()">登录</button>
+    <p id="loginErr" style="color:#ef4444;text-align:center;margin-top:12px;font-size:13px;display:none"></p>
+  </div>
+</div>
+
+<!-- 主界面 -->
+<div id="app" class="app">
+  <div class="header">
+    <div class="header-title">🏆 光合视界 · 管理后台</div>
+    <div class="header-right">
+      <span onclick="loadAll()" style="cursor:pointer;color:#00d4ff;font-size:13px">↻ 刷新</span>
+      <button class="btn btn-outline btn-sm" onclick="logout()">退出</button>
+    </div>
+  </div>
+
+  <!-- 统计 -->
+  <div class="stats-row">
+    <div class="stat-card"><span id="sTotal" class="stat-num c1">-</span><span class="stat-label">总用户</span></div>
+    <div class="stat-card"><span id="sPending" class="stat-num c2">-</span><span class="stat-label">待审核</span></div>
+    <div class="stat-card"><span id="sApproved" class="stat-num c3">-</span><span class="stat-label">已通过</span></div>
+    <div class="stat-card"><span id="sRejected" class="stat-num c4">-</span><span class="stat-label">已拒绝</span></div>
+    <div class="stat-card"><span id="sWd" class="stat-num c5">-</span><span class="stat-label">待提现</span></div>
+  </div>
+
+  <div class="sidebar-layout">
+    <!-- 侧边栏 -->
+    <div class="sidebar">
+      <div class="sidebar-item active" onclick="showSection('pending')" id="nav-pending">⏳ 待审核 <span id="pendingBadge" class="badge" style="display:none">0</span></div>
+      <div class="sidebar-item" onclick="showSection('users')" id="nav-users">👥 全部用户</div>
+      <div class="sidebar-item" onclick="showSection('earnings')" id="nav-earnings">💰 收益管理</div>
+      <div class="sidebar-item" onclick="showSection('withdrawals')" id="nav-withdrawals">💳 提现审核 <span id="wdBadge" class="badge" style="display:none">0</span></div>
+      <div class="sidebar-item" onclick="showSection('comments')" id="nav-comments">💬 留言审核</div>
+      <div class="sidebar-item" onclick="showSection('activity')" id="nav-activity">🎁 活动管理</div>
+      <div class="sidebar-item" onclick="showSection('reflinks')" id="nav-reflinks">🔗 推荐链接</div>
+      <div class="sidebar-item" onclick="showSection('banned')" id="nav-banned">🚫 违禁词</div>
+    </div>
+
+    <!-- 内容区 -->
+    <div class="content-area">
+      <div id="sec-pending"></div>
+      <div id="sec-users" style="display:none"></div>
+      <div id="sec-earnings" style="display:none"></div>
+      <div id="sec-withdrawals" style="display:none"></div>
+      <div id="sec-comments" style="display:none"></div>
+      <div id="sec-reflinks" style="display:none"></div>
+      <div id="sec-activity" style="display:none"></div>
+      <div id="sec-banned" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 拒绝Modal -->
+<div id="rejectModal" class="modal-mask">
+  <div class="modal-box">
+    <div class="modal-title">填写拒绝原因</div>
+    <div class="fg"><label>原因（展示给用户）</label><input id="rejectReason" placeholder="未通过专属链接注册"></div>
+    <div class="modal-btns">
+      <button class="btn btn-outline" style="flex:1" onclick="closeModal('rejectModal')">取消</button>
+      <button class="btn btn-danger" style="flex:2" onclick="confirmReject()">确认拒绝</button>
+    </div>
+  </div>
+</div>
+
+<!-- 收益编辑Modal -->
+<div id="earningsModal" class="modal-mask">
+  <div class="modal-box">
+    <div class="modal-title">修改用户收益余额</div>
+    <p id="earningsUser" style="color:rgba(255,255,255,0.5);font-size:13px;margin-bottom:16px"></p>
+    <div class="fg"><label>新的余额（USDT）</label><input type="number" id="earningsAmt" placeholder="0.00"></div>
+    <div class="modal-btns">
+      <button class="btn btn-outline" style="flex:1" onclick="closeModal('earningsModal')">取消</button>
+      <button class="btn btn-primary" style="flex:2" onclick="confirmEarnings()">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- 分红Modal -->
+<div id="bonusModal" class="modal-mask">
+  <div class="modal-box">
+    <div class="modal-title">发放分红</div>
+    <div class="fg"><label>目标用户</label>
+      <select id="bonusTarget"><option value="all">全部已审核用户</option></select>
+    </div>
+    <div class="fg"><label>金额（USDT）</label><input type="number" id="bonusAmt" placeholder="0.00"></div>
+    <div class="fg"><label>备注</label><input id="bonusReason" placeholder="本月分红"></div>
+    <div class="modal-btns">
+      <button class="btn btn-outline" style="flex:1" onclick="closeModal('bonusModal')">取消</button>
+      <button class="btn btn-warn" style="flex:2" onclick="confirmBonus()">发放分红</button>
+    </div>
+  </div>
+</div>
+
+<!-- 提现拒绝Modal -->
+<div id="wdRejectModal" class="modal-mask">
+  <div class="modal-box">
+    <div class="modal-title">拒绝提现申请</div>
+    <div class="fg"><label>拒绝原因</label><input id="wdRejectReason" placeholder="填写原因"></div>
+    <div class="modal-btns">
+      <button class="btn btn-outline" style="flex:1" onclick="closeModal('wdRejectModal')">取消</button>
+      <button class="btn btn-danger" style="flex:2" onclick="confirmWdReject()">确认拒绝</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let adminToken = localStorage.getItem('adminToken');
+let curSection = 'pending';
+let pendingUid = null, earningsUid = null, wdId = null;
+
+async function login() {
+  const pwd = document.getElementById('pwd').value;
+  if (!pwd) return;
+  const r = await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pwd})});
+  const d = await r.json();
+  if (d.success) { adminToken=d.adminToken; localStorage.setItem('adminToken',adminToken); showApp(); }
+  else { const e=document.getElementById('loginErr'); e.style.display='block'; e.textContent=d.message||'密码错误'; }
+}
+function logout() { localStorage.removeItem('adminToken'); adminToken=null; document.getElementById('app').style.display='none'; document.getElementById('loginWrap').style.display='flex'; }
+function showApp() { document.getElementById('loginWrap').style.display='none'; document.getElementById('app').style.display='block'; loadAll(); }
+
+async function loadAll() {
+  const [stats,wds] = await Promise.all([af('/api/admin/stats'), af('/api/admin/withdrawals?status=pending').catch(()=>([]))]);
+  if(stats){ document.getElementById('sTotal').textContent=stats.total; document.getElementById('sPending').textContent=stats.pending; document.getElementById('sApproved').textContent=stats.approved; document.getElementById('sRejected').textContent=stats.rejected; if(stats.pending>0){const b=document.getElementById('pendingBadge');b.textContent=stats.pending;b.style.display='inline';} }
+  const wdCount=Array.isArray(wds)?wds.length:0;
+  document.getElementById('sWd').textContent=wdCount;
+  if(wdCount>0){const b=document.getElementById('wdBadge');b.textContent=wdCount;b.style.display='inline';}
+  loadSection(curSection);
+}
+
+function showSection(s) {
+  curSection=s;
+  document.querySelectorAll('.sidebar-item').forEach(el=>el.classList.remove('active'));
+  document.getElementById('nav-'+s).classList.add('active');
+  document.querySelectorAll('[id^="sec-"]').forEach(el=>el.style.display='none');
+  document.getElementById('sec-'+s).style.display='block';
+  loadSection(s);
+}
+
+async function loadSection(s) {
+  if(s==='pending')     await loadPending();
+  else if(s==='users')  await loadUsers();
+  else if(s==='earnings') await loadEarnings();
+  else if(s==='withdrawals') await loadWithdrawals();
+  else if(s==='comments') await loadComments();
+  else if(s==='reflinks') await loadRefLinks();
+  else if(s==='activity') await loadActivity();
+  else if(s==='banned') await loadBanned();
+}
+
+// ===== 待审核 =====
+async function loadPending() {
+  const data = await af('/api/admin/users?status=pending');
+  const users = data.users||[];
+  const el = document.getElementById('sec-pending');
+  if (!users.length) { el.innerHTML='<div class="empty">✅ 暂无待审核用户</div>'; return; }
+  el.innerHTML=`<div class="panel"><div class="panel-header"><span>待审核用户 (${users.length})</span></div><table><tr><th>昵称</th><th>交易所/UID</th><th>申请时间</th><th>邀请人</th><th>操作</th></tr>${users.map(u=>`<tr><td><strong>${esc(u.nickname)}</strong></td><td><span style="color:#00d4ff">${esc(u.exchange)}</span> · <code>${esc(u.uid)}</code></td><td style="color:rgba(255,255,255,0.4)">${u.createdAt||'-'}</td><td style="color:rgba(255,255,255,0.4);font-size:12px">${u.invitedBy?'有邀请':'无'}</td><td><button class="btn btn-success btn-sm" onclick="approve('${u.userId}')">通过</button> <button class="btn btn-danger btn-sm" onclick="openReject('${u.userId}')">拒绝</button></td></tr>`).join('')}</table></div>`;
+}
+
+// ===== 全部用户 =====
+let allUsersCache = [];
+
+async function loadUsers() {
+  const data = await af('/api/admin/users');
+  allUsersCache = data.users || [];
+  
+  document.getElementById('sec-users').innerHTML = `
+  <div class="panel" style="margin-bottom:16px">
+    <div class="panel-header"><span>全部用户 (${allUsersCache.length})</span></div>
+    <div style="padding:12px">
+      <input type="text" id="usersSearch" placeholder="搜索昵称、UID、交易所..." 
+             style="width:100%;padding:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#fff;border-radius:6px;margin-bottom:12px"
+             oninput="filterUsers()">
+    </div>
+    <table>
+      <tr><th>昵称</th><th>交易所</th><th>UID</th><th>状态</th><th>月收益率</th><th>操作</th></tr>
+      <tbody id="usersTableBody">
+        ${renderUsersRows(allUsersCache)}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+function renderUsersRows(users) {
+  if (!users.length) return '<tr><td colspan="6" style="text-align:center;color:rgba(255,255,255,0.4);padding:20px">暂无数据</td></tr>';
+  return users.map(u => `<tr><td><strong>${esc(u.nickname)}</strong></td><td>${esc(u.exchange)}</td><td><code>${esc(u.uid)}</code></td><td>${sbadge(u.status)}</td><td style="color:${(u.monthRate||0)>=0?'#10b981':'#ef4444'}">${(u.monthRate||0)>=0?'+':''}${(u.monthRate||0).toFixed(2)}%</td><td>${u.status==='pending'?`<button class="btn btn-success btn-sm" onclick="approve('${u.userId}')">通过</button> <button class="btn btn-danger btn-sm" onclick="openReject('${u.userId}')">拒绝</button>`:''}</td></tr>`).join('');
+}
+
+function filterUsers() {
+  const keyword = document.getElementById('usersSearch').value.toLowerCase().trim();
+  if (!keyword) {
+    document.getElementById('usersTableBody').innerHTML = renderUsersRows(allUsersCache);
+    return;
+  }
+  const filtered = allUsersCache.filter(u => 
+    (u.nickname && u.nickname.toLowerCase().includes(keyword)) ||
+    (u.uid && u.uid.toLowerCase().includes(keyword)) ||
+    (u.exchange && u.exchange.toLowerCase().includes(keyword))
+  );
+  document.getElementById('usersTableBody').innerHTML = renderUsersRows(filtered);
+}
+
+// ===== 收益管理 =====
+let earningsUsersCache = [];
+
+async function loadEarnings() {
+  const data = await af('/api/admin/users?status=approved');
+  earningsUsersCache = data.users || [];
+  
+  document.getElementById('sec-earnings').innerHTML = `
+  <div class="panel" style="margin-bottom:16px">
+    <div class="panel-header">
+      <span>批量发放分红</span>
+      <button class="btn btn-warn btn-sm" onclick="openBonus(${JSON.stringify(earningsUsersCache.map(u=>({id:u.userId,name:u.nickname})))})">发放分红</button>
+    </div>
+    <div class="panel-body" style="font-size:13px;color:rgba(255,255,255,0.5)">可一键给所有用户或指定用户增加收益余额（返佣/奖励）</div>
+  </div>
+  
+  <div class="panel" style="margin-bottom:16px">
+    <div class="panel-header"><span>用户收益余额</span></div>
+    <div style="padding:12px">
+      <input type="text" id="earningsSearch" placeholder="搜索昵称、UID、交易所..." 
+             style="width:100%;padding:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#fff;border-radius:6px;margin-bottom:12px"
+             oninput="filterEarningsUsers()">
+    </div>
+    <table>
+      <tr><th>昵称</th><th>交易所</th><th>UID</th><th>总资产</th><th>收益余额</th><th>操作</th></tr>
+      <tbody id="earningsTableBody">
+        ${renderEarningsRows(earningsUsersCache)}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+function renderEarningsRows(users) {
+  if (!users.length) return '<tr><td colspan="6" style="text-align:center;color:rgba(255,255,255,0.4);padding:20px">暂无数据</td></tr>';
+  return users.map(u => `<tr><td><strong>${esc(u.nickname)}</strong></td><td>${esc(u.exchange)}</td><td style="font-size:12px;font-family:monospace">${esc(u.uid)}</td><td>$${(u.totalAssets||0).toFixed(2)}</td><td style="color:#f59e0b;font-weight:700">$${(u.earnings||0).toFixed(2)}</td><td><button class="btn btn-outline btn-sm" onclick="openEarnings('${u.userId}','${esc(u.nickname)}',${u.earnings||0})">编辑余额</button></td></tr>`).join('');
+}
+
+function filterEarningsUsers() {
+  const keyword = document.getElementById('earningsSearch').value.toLowerCase().trim();
+  if (!keyword) {
+    document.getElementById('earningsTableBody').innerHTML = renderEarningsRows(earningsUsersCache);
+    return;
+  }
+  const filtered = earningsUsersCache.filter(u => 
+    (u.nickname && u.nickname.toLowerCase().includes(keyword)) ||
+    (u.uid && u.uid.toLowerCase().includes(keyword)) ||
+    (u.exchange && u.exchange.toLowerCase().includes(keyword))
+  );
+  document.getElementById('earningsTableBody').innerHTML = renderEarningsRows(filtered);
+}
+
+// ===== 提现审核 =====
+async function loadWithdrawals() {
+  const wds = await af('/api/admin/withdrawals?status=pending');
+  const el = document.getElementById('sec-withdrawals');
+  if (!wds.length) { el.innerHTML='<div class="panel"><div class="empty">暂无待审核提现</div></div>'; return; }
+  el.innerHTML=`<div class="panel"><div class="panel-header"><span>待审核提现申请 (${wds.length})</span></div><table><tr><th>用户</th><th>交易所</th><th>UID</th><th>金额</th><th>网络</th><th>地址</th><th>申请时间</th><th>操作</th></tr>${wds.map(w=>`<tr><td><strong>${esc(w.nickname)}</strong></td><td>${esc(w.exchange)}</td><td style="font-size:12px;font-family:monospace">${esc(w.uid)}</td><td style="color:#f59e0b;font-weight:700">$${w.amount} USDT</td><td><span class="badge bb">${esc(w.network)}</span></td><td style="font-size:12px;font-family:monospace;color:rgba(255,255,255,0.6)">${esc(w.address)}</td><td style="color:rgba(255,255,255,0.4)">${w.createdAt?.slice?.(0,10)||''}</td><td><button class="btn btn-success btn-sm" onclick="approveWd('${w._id}')">确认打款</button> <button class="btn btn-danger btn-sm" onclick="openWdReject('${w._id}')">拒绝</button></td></tr>`).join('')}</table></div>`;
+}
+
+// ===== 留言审核 =====
+async function loadComments() {
+  const comments = await af('/api/admin/pending-comments');
+  const el = document.getElementById('sec-comments');
+  if (!comments.length) { el.innerHTML='<div class="panel"><div class="empty">暂无待审核留言</div></div>'; return; }
+  el.innerHTML=`<div class="panel"><div class="panel-header"><span>待审核图文留言 (${comments.length})</span></div><table><tr><th>作者</th><th>内容</th><th>图片</th><th>时间</th><th>操作</th></tr>${comments.map(c=>`<tr><td>${esc(c.authorNickname)}</td><td>${esc(c.content)}</td><td>${c.imageUrl?`<img src="${esc(c.imageUrl)}" style="max-width:80px;border-radius:4px" />`:'无'}</td><td style="font-size:12px;color:rgba(255,255,255,0.4)">${c.createdAt?.slice?.(0,10)||''}</td><td><button class="btn btn-success btn-sm" onclick="reviewComment('${c._id}','approve')">通过</button> <button class="btn btn-danger btn-sm" onclick="reviewComment('${c._id}','reject')">删除</button></td></tr>`).join('')}</table></div>`;
+}
+
+// ===== 推荐链接管理 =====
+async function loadRefLinks() {
+  const links = await af('/api/admin/ref-links');
+  const exchanges = ['binance','okx','huobi','gate'];
+  const map = {}; links.forEach(l=>map[l.exchange]=l);
+  document.getElementById('sec-reflinks').innerHTML=`
+  <div class="panel"><div class="panel-header"><span>推荐链接管理</span></div><div class="panel-body">
+  <p style="font-size:13px;color:rgba(255,255,255,0.5);margin-bottom:20px">修改后立即生效，注册页面会使用最新链接</p>
+  ${exchanges.map(ex=>`<div style="margin-bottom:20px;padding:16px;background:rgba(255,255,255,0.03);border-radius:8px;border:1px solid rgba(255,255,255,0.07)">
+    <div style="font-weight:600;margin-bottom:12px;text-transform:uppercase">${ex}</div>
+    <div class="fg"><label>推荐码</label><input id="rc-${ex}" value="${esc(map[ex]?.code||'')}" placeholder="你的推荐码"></div>
+    <div class="fg"><label>完整注册链接</label><input id="rl-${ex}" value="${esc(map[ex]?.url||'')}" placeholder="https://..."></div>
+    <button class="btn btn-primary btn-sm" onclick="saveRefLink('${ex}')">保存</button>
+  </div>`).join('')}
+  </div></div>`;
+}
+
+async function saveRefLink(ex) {
+  const url=document.getElementById('rl-'+ex).value.trim();
+  const code=document.getElementById('rc-'+ex).value.trim();
+  await af('/api/admin/ref-links','POST',{exchange:ex,url,code});
+  alert('保存成功！');
+}
+
+// ===== 活动管理 =====
+async function loadActivity() {
+  const [dailyRes, weeklyRes, winnersRes, dailyPreset, weeklyPreset] = await Promise.all([
+    af('/api/activity/participants?type=daily'),
+    af('/api/activity/participants?type=weekly'),
+    af('/api/activity/winners?limit=20'),
+    af('/api/activity/preset?type=daily'),
+    af('/api/activity/preset?type=weekly')
+  ]);
+  
+  const dailyParticipants = dailyRes?.participants || [];
+  const weeklyParticipants = weeklyRes?.participants || [];
+  const winners = winnersRes?.winners || [];
+  const dailyPresetData = dailyPreset?.preset;
+  const weeklyPresetData = weeklyPreset?.preset;
+  
+  const el = document.getElementById('sec-activity');
+  el.innerHTML = `
+  <div class="panel">
+    <div class="panel-header"><span>🎁 活动管理</span></div>
+    <div class="panel-body">
+      <p style="font-size:13px;color:rgba(255,255,255,0.5);margin-bottom:20px">预设中奖用户，开奖时将自动使用预设用户，否则随机抽取审核通过的用户</p>
+      
+      <div style="margin-bottom:30px">
+        <h4 style="margin-bottom:12px">📅 天天有奖（每日凌晨开奖）</h4>
+        <p style="font-size:13px;color:rgba(255,255,255,0.5)">今日参与人数：${dailyParticipants.length}（仅显示审核通过的用户）</p>
+        <div style="max-height:120px;overflow-y:auto;background:rgba(255,255,255,0.03);border-radius:8px;padding:10px;margin-bottom:12px">
+          ${dailyParticipants.length ? dailyParticipants.map(p => `<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.05)">${esc(p.nickname)} - ${p.exchange}</div>`).join('') : '<span style="color:rgba(255,255,255,0.3)">暂无参与者</span>'}
+        </div>
+        
+        <div style="background:rgba(255,255,255,0.03);border-radius:8px;padding:12px">
+          <p style="font-size:13px;margin-bottom:10px">🎯 预设中奖用户</p>
+          ${dailyPresetData ? `
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+              <span>${esc(dailyPresetData.winnerNickname)} ${dailyPresetData.isVirtual ? '(虚拟用户)' : ''}</span>
+              <span style="color:#f59e0b">$${dailyPresetData.amount}</span>
+            </div>
+            <button class="btn btn-danger btn-sm" style="width:100%" onclick="clearPreset('daily')">清除预设</button>
+          ` : `
+            <div style="display:flex;gap:10px;margin-bottom:10px">
+              <select id="dailyWinnerType" style="flex:1;padding:8px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#fff;border-radius:6px" onchange="toggleDailyAmount()">
+                <option value="random">随机抽取真实用户</option>
+                <option value="virtual">虚拟用户中奖（自动生成昵称）</option>
+              </select>
+            </div>
+            <input id="dailyAmount" type="number" value="100" placeholder="奖金金额" style="width:100%;padding:8px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#fff;border-radius:6px;margin-bottom:10px">
+            <button class="btn btn-primary btn-sm" style="width:100%" onclick="setPreset('daily')">设置预设</button>
+          `}
+        </div>
+      </div>
+      
+      <div style="margin-bottom:30px">
+        <h4 style="margin-bottom:12px">📆 周周有奖（每周五凌晨开奖）</h4>
+        <p style="font-size:13px;color:rgba(255,255,255,0.5)">本周参与人数：${weeklyParticipants.length}（仅显示审核通过的用户）</p>
+        <div style="max-height:120px;overflow-y:auto;background:rgba(255,255,255,0.03);border-radius:8px;padding:10px;margin-bottom:12px">
+          ${weeklyParticipants.length ? weeklyParticipants.map(p => `<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.05)">${esc(p.nickname)} - ${p.exchange}</div>`).join('') : '<span style="color:rgba(255,255,255,0.3)">暂无参与者</span>'}
+        </div>
+        
+        <div style="background:rgba(255,255,255,0.03);border-radius:8px;padding:12px">
+          <p style="font-size:13px;margin-bottom:10px">🎯 预设中奖用户</p>
+          ${weeklyPresetData ? `
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+              <span>${esc(weeklyPresetData.winnerNickname)} ${weeklyPresetData.isVirtual ? '(虚拟用户)' : ''}</span>
+              <span style="color:#f59e0b">$${weeklyPresetData.amount}</span>
+            </div>
+            <button class="btn btn-danger btn-sm" style="width:100%" onclick="clearPreset('weekly')">清除预设</button>
+          ` : `
+            <div style="display:flex;gap:10px;margin-bottom:10px">
+              <select id="weeklyWinnerType" style="flex:1;padding:8px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#fff;border-radius:6px" onchange="toggleWeeklyAmount()">
+                <option value="random">随机抽取真实用户</option>
+                <option value="virtual">虚拟用户中奖（自动生成昵称）</option>
+              </select>
+            </div>
+            <input id="weeklyAmount" type="number" value="500" placeholder="奖金金额" style="width:100%;padding:8px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#fff;border-radius:6px;margin-bottom:10px">
+            <button class="btn btn-primary btn-sm" style="width:100%" onclick="setPreset('weekly')">设置预设</button>
+          `}
+        </div>
+      </div>
+      
+      <div>
+        <h4 style="margin-bottom:12px">📋 最近中奖记录</h4>
+        <div style="background:rgba(255,255,255,0.03);border-radius:8px;padding:10px">
+          ${winners.length ? winners.map(w => `
+            <div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;justify-content:space-between">
+              <span>${esc(w.nickname)}</span>
+              <span style="color:#f59e0b">$${w.amount}</span>
+              <span style="color:rgba(255,255,255,0.4)">${w.type === 'daily' ? '天天有奖' : '周周有奖'}</span>
+            </div>
+          `).join('') : '<span style="color:rgba(255,255,255,0.3)">暂无中奖记录</span>'}
+        </div>
+      </div>
+    </div>
+  </div>
+  `;
+}
+
+function toggleDailyAmount() {
+  // 不需要额外操作，金额输入框始终显示
+}
+
+function toggleWeeklyAmount() {
+  // 不需要额外操作，金额输入框始终显示
+}
+
+async function setPreset(type) {
+  const winnerType = document.getElementById(type + 'WinnerType').value;
+  const amount = document.getElementById(type + 'Amount').value;
+  
+  if (!confirm(`确定要设置${type === 'daily' ? '天天有奖' : '周周有奖'}的预设中奖用户吗？`)) return;
+  
+  try {
+    const res = await af('/api/activity/preset', 'POST', {
+      type,
+      winnerUserId: null,
+      winnerNickname: winnerType === 'virtual' ? '自动生成' : '随机抽取',
+      isVirtual: winnerType === 'virtual',
+      amount: parseFloat(amount) || (type === 'daily' ? 100 : 500)
+    });
+    
+    if (res.success) {
+      alert('预设成功！开奖时将自动使用预设的中奖用户');
+      loadActivity();
+    } else {
+      alert(res.message || '设置失败');
+    }
+  } catch(e) {
+    alert('设置失败：' + e.message);
+  }
+}
+
+async function clearPreset(type) {
+  if (!confirm(`确定要清除${type === 'daily' ? '天天有奖' : '周周有奖'}的预设吗？`)) return;
+  
+  try {
+    await af('/api/activity/preset', 'DELETE', { type });
+    alert('清除成功！');
+    loadActivity();
+  } catch(e) {
+    alert('清除失败：' + e.message);
+  }
+}
+
+// ===== 违禁词 =====
+async function loadBanned() {
+  const words = await af('/api/admin/banned-words');
+  const el = document.getElementById('sec-banned');
+  el.innerHTML=`<div class="panel"><div class="panel-header"><span>违禁词管理</span></div><div class="panel-body">
+  <div style="display:flex;gap:10px;margin-bottom:16px"><input id="newWord" placeholder="输入违禁词" style="flex:1"><button class="btn btn-danger btn-sm" onclick="addBanned()">添加</button></div>
+  <div class="tag-list">${words.map(w=>`<div class="tag">${esc(w.word)} <span class="del" onclick="delBanned('${w._id}')">×</span></div>`).join('')}${!words.length?'<span style="color:rgba(255,255,255,0.3)">暂无违禁词</span>':''}</div>
+  </div></div>`;
+}
+async function addBanned() {
+  const w=document.getElementById('newWord').value.trim();
+  if(!w) return;
+  await af('/api/admin/banned-words','POST',{word:w});
+  document.getElementById('newWord').value='';
+  loadBanned();
+}
+async function delBanned(id) {
+  if(!confirm('删除此违禁词？')) return;
+  await fetch(`/api/admin/banned-words/${id}`,{method:'DELETE',headers:{'x-admin-token':adminToken}});
+  loadBanned();
+}
+
+// ===== 审核操作 =====
+async function approve(uid) {
+  if(!confirm('确认通过？')) return;
+  await af('/api/admin/review','POST',{userId:uid,action:'approve'});
+  alert('已通过'); loadAll();
+}
+function openReject(uid) { pendingUid=uid; document.getElementById('rejectReason').value='未通过专属链接注册'; document.getElementById('rejectModal').style.display='flex'; }
+async function confirmReject() {
+  const r=document.getElementById('rejectReason').value||'审核未通过';
+  await af('/api/admin/review','POST',{userId:pendingUid,action:'reject',rejectReason:r});
+  closeModal('rejectModal'); alert('已拒绝'); loadAll();
+}
+
+// ===== 收益 =====
+function openEarnings(uid,name,cur) { earningsUid=uid; document.getElementById('earningsUser').textContent=`用户：${name}  当前余额：$${cur}`; document.getElementById('earningsAmt').value=cur; document.getElementById('earningsModal').style.display='flex'; }
+async function confirmEarnings() {
+  const amt=parseFloat(document.getElementById('earningsAmt').value);
+  if(isNaN(amt)) return alert('请输入有效金额');
+  await af('/api/admin/earnings','POST',{userId:earningsUid,amount:amt});
+  closeModal('earningsModal'); alert('已更新'); loadSection('earnings');
+}
+function openBonus(users) {
+  const sel=document.getElementById('bonusTarget');
+  sel.innerHTML='<option value="all">全部已审核用户</option>'+users.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('');
+  document.getElementById('bonusModal').style.display='flex';
+}
+async function confirmBonus() {
+  const target=document.getElementById('bonusTarget').value;
+  const amt=parseFloat(document.getElementById('bonusAmt').value);
+  const reason=document.getElementById('bonusReason').value;
+  if(isNaN(amt)||amt<=0) return alert('请输入金额');
+  if(!confirm(`确认给${target==='all'?'所有用户':'该用户'}发放 $${amt} 分红？`)) return;
+  await af('/api/admin/add-bonus','POST',{userId:target,amount:amt,reason});
+  closeModal('bonusModal'); alert('分红发放成功！'); loadSection('earnings');
+}
+
+// ===== 提现审核 =====
+async function approveWd(id) {
+  if(!confirm('确认已打款完成？打款后将从用户余额扣除')) return;
+  await af('/api/admin/withdrawal-review','POST',{id,action:'approve'});
+  alert('已确认打款'); loadAll();
+}
+function openWdReject(id) { wdId=id; document.getElementById('wdRejectModal').style.display='flex'; }
+async function confirmWdReject() {
+  const r=document.getElementById('wdRejectReason').value||'';
+  await af('/api/admin/withdrawal-review','POST',{id:wdId,action:'reject',rejectReason:r});
+  closeModal('wdRejectModal'); alert('已拒绝'); loadAll();
+}
+
+// ===== 留言审核 =====
+async function reviewComment(id,action) {
+  await af('/api/admin/review-comment','POST',{id,action});
+  loadSection('comments');
+}
+
+// ===== 工具 =====
+function closeModal(id) { document.getElementById(id).style.display='none'; }
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function sbadge(s){ return s==='approved'?'<span class="badge bg">已通过</span>':s==='pending'?'<span class="badge by">审核中</span>':'<span class="badge br">已拒绝</span>'; }
+async function af(url,method='GET',body=null) {
+  const opts={method,headers:{'Content-Type':'application/json','x-admin-token':adminToken}};
+  if(body) opts.body=JSON.stringify(body);
+  const r=await fetch(url,opts);
+  if(r.status===401){logout();throw new Error('会话过期');}
+  return r.json();
+}
+
+if(adminToken) showApp();
+</script>
+</body>
+</html>

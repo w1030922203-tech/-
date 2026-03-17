@@ -1,0 +1,38 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/ranking/ranking",
+    "pages/assets/assets",
+    "pages/profile/profile",
+    "pages/register/register",
+    "pages/api-config/api-config",
+    "pages/activity/activity",
+    "pages/notifications/notifications",
+    "pages/admin/admin",
+    "pages/partner/partner",
+    "pages/withdraw/withdraw",
+    "pages/edit-profile/edit-profile",
+    "pages/user-detail/user-detail"
+  ],
+  "window": {
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#0a0a12",
+    "navigationBarTitleText": "光合竞技",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#0a0a12"
+  },
+  "tabBar": {
+    "color": "#666680",
+    "selectedColor": "#00d4ff",
+    "backgroundColor": "#0f0f1e",
+    "borderStyle": "black",
+    "list": [
+      { "pagePath": "pages/index/index",     "text": "首页",   "iconPath": "images/home.png",    "selectedIconPath": "images/home-active.png" },
+      { "pagePath": "pages/ranking/ranking", "text": "排行榜", "iconPath": "images/rank.png",    "selectedIconPath": "images/rank-active.png" },
+      { "pagePath": "pages/assets/assets",   "text": "我的表现","iconPath": "images/assets.png",  "selectedIconPath": "images/assets-active.png" },
+      { "pagePath": "pages/profile/profile", "text": "我的",   "iconPath": "images/profile.png", "selectedIconPath": "images/profile-active.png" }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

@@ -1,0 +1,5 @@
+<!-- profile.svg -->
+<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="24" cy="18" r="8" stroke="#666" stroke-width="2" fill="none"/>
+  <path d="M8 40C8 32 14 28 24 28C34 28 40 32 40 40" stroke="#666" stroke-width="2" fill="none"/>
+</svg>

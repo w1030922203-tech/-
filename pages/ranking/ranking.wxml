@@ -1,0 +1,150 @@
+<view class="page-container rk-page">
+
+<!-- Tab -->
+<view class="rk-tab-bar">
+  <view class="rk-tab {{activeTab==='month'?'active':''}}" bindtap="switchTab" data-tab="month">
+    <text class="rk-tab-text">月榜</text>
+    <view class="rk-tab-prize" wx:if="{{activeTab==='month'}}">奖池1700U</view>
+  </view>
+  <view class="rk-tab {{activeTab==='year'?'active':''}}" bindtap="switchTab" data-tab="year">
+    <text class="rk-tab-text">年榜</text>
+    <view class="rk-tab-prize" wx:if="{{activeTab==='year'}}">奖池17000U</view>
+  </view>
+  <view class="rk-tab {{activeTab==='total'?'active':''}}" bindtap="switchTab" data-tab="total">
+    <text class="rk-tab-text">总榜</text>
+    <view class="rk-tab-prize" wx:if="{{activeTab==='total'}}">永久荣誉</view>
+  </view>
+</view>
+
+<!-- 我的排名卡片 -->
+<view class="rk-my-wrap" wx:if="{{myRank}}">
+  <view class="rk-my-card">
+    <view class="rk-my-left">
+      <text class="rk-my-label">我的排名</text>
+      <view class="rk-my-rank-row">
+        <text class="rk-my-rank">第 <text class="rank-num">{{myRank.rank||'-'}}</text> 名</text>
+        <view class="rk-badge {{myRank.qualified?'rk-badge-green':'rk-badge-gray'}}">
+          {{myRank.qualified?'有奖励资格':'无奖励资格'}}
+        </view>
+      </view>
+      <text class="rk-my-days">已统计 {{myRank.days||0}} 天 · 需满 {{currentConfig.minDays}} 天获奖励资格</text>
+    </view>
+    <view class="rk-my-right">
+      <text class="rk-my-rate {{myRank.rate>=0?'up':'down'}}">{{myRank.rate>=0?'+':''}}{{myRank.rate}}%</text>
+    </view>
+  </view>
+</view>
+
+<!-- 规则说明 -->
+<view class="rk-rule-bar" wx:if="{{currentConfig}}">
+  <text class="rk-rule-desc">{{currentConfig.desc}} · {{currentConfig.rule}}</text>
+  <view class="rk-prizes" wx:if="{{activeTab!=='total'}}">
+    <view class="rk-prize gold">
+      <text class="rk-prize-icon">🥇</text>
+      <text>{{currentConfig.prizes[0]}}</text>
+    </view>
+    <view class="rk-prize silver">
+      <text class="rk-prize-icon">🥈</text>
+      <text>{{currentConfig.prizes[1]}}</text>
+    </view>
+    <view class="rk-prize bronze">
+      <text class="rk-prize-icon">🥉</text>
+      <text>{{currentConfig.prizes[2]}}</text>
+    </view>
+  </view>
+  <text class="rk-rule-note" wx:if="{{activeTab!=='total'}}">※ 无资格者仍参与排名，但不计入奖励</text>
+</view>
+
+<!-- 榜单列表 -->
+<view class="rk-list-wrap">
+  
+  <!-- 全新设计的领奖台 -->
+  <view class="rk-podium-container" wx:if="{{rankingList.length > 0}}">
+    
+    <!-- 亚军（固定在左边） -->
+    <view class="rk-podium-item silver" wx:if="{{rankingList[1]}}" bindtap="viewUser" data-userid="{{rankingList[1].userId}}">
+      <view class="avatar-box">
+        <view class="crown crown-silver"></view>
+        <image class="avatar" src="{{rankingList[1].avatar||'/images/default-avatar.png'}}" mode="aspectFill"/>
+        <view class="rank-badge">2</view>
+      </view>
+      <text class="nickname">{{rankingList[1].nickname}}</text>
+      <text class="rate {{rankingList[1].rate>=0?'up':'down'}}">{{rankingList[1].rate>=0?'+':''}}{{rankingList[1].rate}}%</text>
+    </view>
+
+    <!-- 冠军（固定在最中间最高大） -->
+    <view class="rk-podium-item gold" wx:if="{{rankingList[0]}}" bindtap="viewUser" data-userid="{{rankingList[0].userId}}">
+      <view class="avatar-box">
+        <view class="crown crown-gold"></view>
+        <image class="avatar" src="{{rankingList[0].avatar||'/images/default-avatar.png'}}" mode="aspectFill"/>
+        <view class="rank-badge">1</view>
+      </view>
+      <text class="nickname">{{rankingList[0].nickname}}</text>
+      <text class="rate {{rankingList[0].rate>=0?'up':'down'}}">{{rankingList[0].rate>=0?'+':''}}{{rankingList[0].rate}}%</text>
+    </view>
+
+    <!-- 季军（固定在右边） -->
+    <view class="rk-podium-item bronze" wx:if="{{rankingList[2]}}" bindtap="viewUser" data-userid="{{rankingList[2].userId}}">
+      <view class="avatar-box">
+        <view class="crown crown-bronze"></view>
+        <image class="avatar" src="{{rankingList[2].avatar||'/images/default-avatar.png'}}" mode="aspectFill"/>
+        <view class="rank-badge">3</view>
+      </view>
+      <text class="nickname">{{rankingList[2].nickname}}</text>
+      <text class="rate {{rankingList[2].rate>=0?'up':'down'}}">{{rankingList[2].rate>=0?'+':''}}{{rankingList[2].rate}}%</text>
+    </view>
+
+  </view>
+
+  <view class="rk-list">
+    <!-- 表头 -->
+    <view class="rk-list-header" wx:if="{{rankingList.length > 3}}">
+      <text class="rk-h-rank">排名</text>
+      <text class="rk-h-user">选手</text>
+      <text class="rk-h-days">天数</text>
+      <text class="rk-h-assets">总资产</text>
+      <text class="rk-h-rate">收益率</text>
+    </view>
+
+    <!-- 第 4 名及以后 -->
+    <view class="rk-list-container" wx:if="{{rankingList.length > 3}}">
+      <view class="rk-item" 
+            wx:for="{{rankingList}}" 
+            wx:key="userId" 
+            wx:if="{{index > 2}}"
+            bindtap="viewUser" data-userid="{{item.userId}}">
+        
+        <view class="rk-item-rank">
+          <text class="rk-rank-text">{{index + 1}}</text>
+        </view>
+
+        <view class="rk-item-user">
+          <image class="rk-user-avatar" src="{{item.avatar||'/images/default-avatar.png'}}" mode="aspectFill"/>
+          <view class="rk-user-info">
+            <text class="rk-user-name">{{item.nickname}}</text>
+            <view class="rk-user-meta">
+              <text class="rk-user-exchange">{{item.exchange||'未知'}}</text>
+              <view class="rk-user-badge {{item.qualified?'rk-badge-green':'rk-badge-gray'}}">
+                {{item.qualified?'有资格':'无资格'}}
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <text class="rk-item-days">{{item.days||0}}天</text>
+        <text class="rk-item-assets">${{item.totalAssets}}</text>
+        <view class="rk-item-rate">
+          <text class="rk-rate-value {{item.rate>=0?'up':'down'}}">{{item.rate>=0?'+':''}}{{item.rate}}%</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 加载更多 -->
+  <view class="rk-load-more" wx:if="{{loading}}">
+    <view class="rk-spinner"></view>
+    <text>加载中...</text>
+  </view>
+  <view class="rk-no-more" wx:if="{{!hasMore && rankingList.length>0}}">— 已显示全部 —</view>
+</view>
+</view>

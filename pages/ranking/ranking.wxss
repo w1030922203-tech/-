@@ -1,0 +1,287 @@
+/* 排行榜页面 - 币coin电竞风格优化版 */
+page {
+  background-color: #0b0b14;
+}
+
+.rk-page {
+  background: #0b0b14;
+  min-height: 100vh;
+  padding-bottom: 60rpx;
+  color: #ffffff;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Tab栏 */
+.rk-tab-bar {
+  display: flex;
+  background: rgba(11, 11, 20, 0.95);
+  backdrop-filter: blur(10px);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.05);
+  padding: 0 32rpx;
+}
+
+.rk-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24rpx 0 20rpx;
+  position: relative;
+}
+
+.rk-tab-text {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.45);
+  transition: all 0.3s ease;
+}
+
+.rk-tab.active .rk-tab-text {
+  color: #ffffff;
+  font-size: 32rpx;
+}
+
+.rk-tab::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 6rpx;
+  background: linear-gradient(90deg, #00d4ff, #007aff);
+  border-radius: 6rpx 6rpx 0 0;
+  transition: width 0.3s ease;
+}
+
+.rk-tab.active::after {
+  width: 48rpx;
+}
+
+.rk-tab-prize {
+  margin-top: 10rpx;
+  font-size: 20rpx;
+  color: #f59e0b;
+  font-weight: 600;
+  background: rgba(245, 158, 11, 0.15);
+  padding: 4rpx 14rpx;
+  border-radius: 20rpx;
+  border: 1rpx solid rgba(245, 158, 11, 0.2);
+}
+
+/* 我的排名卡片 */
+.rk-my-wrap {
+  padding: 32rpx 32rpx 0;
+}
+
+.rk-my-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.8) 0%, rgba(15, 23, 42, 0.9) 100%);
+  border: 1rpx solid rgba(255, 255, 255, 0.08);
+  border-radius: 24rpx;
+  padding: 36rpx 32rpx;
+  box-shadow: 0 12rpx 32rpx rgba(0, 0, 0, 0.2);
+  position: relative;
+  overflow: hidden;
+}
+
+.rk-my-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2rpx;
+  background: linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.5), transparent);
+}
+
+.rk-my-left { flex: 1; }
+.rk-my-label { display: block; font-size: 24rpx; color: rgba(255, 255, 255, 0.6); margin-bottom: 12rpx; }
+.rk-my-rank-row { display: flex; align-items: center; gap: 20rpx; margin-bottom: 12rpx; }
+.rk-my-rank { font-size: 28rpx; color: rgba(255, 255, 255, 0.9); }
+.rk-my-rank .rank-num { font-size: 48rpx; font-weight: 800; color: #ffd700; text-shadow: 0 4rpx 12rpx rgba(255, 215, 0, 0.3); font-family: 'DIN Alternate', sans-serif; margin: 0 8rpx; }
+.rk-my-days { display: block; font-size: 22rpx; color: rgba(255, 255, 255, 0.4); }
+
+.rk-my-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; }
+.rk-my-rate { display: block; font-size: 56rpx; font-weight: 800; line-height: 1; font-family: 'DIN Alternate', sans-serif; }
+.rk-my-rate-label { display: block; font-size: 22rpx; color: rgba(255, 255, 255, 0.5); margin-top: 12rpx; background: rgba(255, 255, 255, 0.06); padding: 4rpx 16rpx; border-radius: 20rpx; }
+
+/* 徽章 */
+.rk-badge { display: inline-flex; align-items: center; font-size: 20rpx; padding: 6rpx 12rpx; border-radius: 12rpx; font-weight: 600; }
+.rk-badge-green { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1rpx solid rgba(52, 211, 153, 0.2); }
+.rk-badge-gray { background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.5); }
+
+/* 规则说明 */
+.rk-rule-bar { margin: 24rpx 32rpx 0; padding: 24rpx; background: rgba(255, 255, 255, 0.03); border-radius: 20rpx; border: 1rpx solid rgba(255, 255, 255, 0.05); }
+.rk-rule-desc { display: block; font-size: 24rpx; color: rgba(255, 255, 255, 0.7); margin-bottom: 16rpx; font-weight: 500; }
+.rk-prizes { display: flex; gap: 16rpx; margin-bottom: 12rpx; }
+.rk-prize { display: flex; align-items: center; gap: 8rpx; font-size: 22rpx; padding: 8rpx 20rpx; border-radius: 16rpx; font-weight: 700; }
+.rk-prize.gold { background: linear-gradient(135deg, rgba(251, 191, 36, 0.15), rgba(245, 158, 11, 0.05)); color: #fbbf24; border: 1rpx solid rgba(251, 191, 36, 0.2); }
+.rk-prize.silver { background: linear-gradient(135deg, rgba(203, 213, 225, 0.15), rgba(148, 163, 184, 0.05)); color: #cbd5e1; border: 1rpx solid rgba(203, 213, 225, 0.2); }
+.rk-prize.bronze { background: linear-gradient(135deg, rgba(217, 119, 6, 0.15), rgba(180, 83, 9, 0.05)); color: #d97706; border: 1rpx solid rgba(217, 119, 6, 0.2); }
+.rk-rule-note { display: block; font-size: 22rpx; color: rgba(255, 255, 255, 0.3); margin-top: 12rpx; }
+
+
+/* ---------------- 排行榜前三名领奖台（高度大幅压缩版） ---------------- */
+.rk-list-wrap { margin-top: 24rpx; } /* 缩小间距 */
+
+.rk-podium-container {
+  position: relative;
+  width: 100%;
+  height: 330rpx; /* 【核心修改】高度从 420rpx 砍到 330rpx，大幅释放空间 */
+  margin: 30rpx 0 10rpx; /* 【核心修改】减小底部外边距，让下面的列表往上顶 */
+}
+
+/* 底部光晕跟着压扁一点 */
+.rk-podium-container::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 80%;
+  height: 80rpx;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 212, 255, 0.15) 0%, transparent 70%);
+  z-index: 0;
+}
+
+.rk-podium-item {
+  position: absolute;
+  width: 200rpx; /* 稍微收紧宽度防重叠 */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: transform 0.2s;
+}
+.rk-podium-item:active { transform: scale(0.95) !important; }
+
+/* 【核心修改】整体往上提，第二三名紧贴第一名肩膀 */
+.rk-podium-item.gold { top: 0; left: 50%; transform: translateX(-50%); z-index: 3; }
+.rk-podium-item.silver { top: 60rpx; left: 40rpx; z-index: 2; } /* 原120rpx，往上提了一半 */
+.rk-podium-item.bronze { top: 80rpx; right: 40rpx; z-index: 1; } /* 原140rpx，往上提了一半 */
+
+.avatar-box {
+  position: relative;
+  display: inline-block;
+  margin-bottom: 20rpx;
+}
+
+.avatar {
+  background: #1a1a2e;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+/* 冠军超大，亚军季军适中 */
+.gold .avatar { width: 156rpx; height: 156rpx; border: 6rpx solid #fbbf24; box-shadow: 0 10rpx 30rpx rgba(251, 191, 36, 0.4); }
+.silver .avatar { width: 116rpx; height: 116rpx; border: 4rpx solid #cbd5e1; box-shadow: 0 8rpx 20rpx rgba(203, 213, 225, 0.2); }
+.bronze .avatar { width: 116rpx; height: 116rpx; border: 4rpx solid #d97706; box-shadow: 0 8rpx 20rpx rgba(217, 119, 6, 0.2); }
+
+/* 皇冠 */
+.crown {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  background-size: cover;
+  background-repeat: no-repeat;
+  z-index: 10;
+}
+.gold .crown { width: 70rpx; height: 70rpx; top: -50rpx; }
+.silver .crown, .bronze .crown { width: 50rpx; height: 50rpx; top: -35rpx; }
+
+.crown-gold { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fbbf24'%3E%3Cpath d='M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z'/%3E%3C/svg%3E"); filter: drop-shadow(0 4rpx 8rpx rgba(251, 191, 36, 0.5)); }
+.crown-silver { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23cbd5e1'%3E%3Cpath d='M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z'/%3E%3C/svg%3E"); filter: drop-shadow(0 4rpx 8rpx rgba(203, 213, 225, 0.4)); }
+.crown-bronze { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23d97706'%3E%3Cpath d='M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z'/%3E%3C/svg%3E"); filter: drop-shadow(0 4rpx 8rpx rgba(217, 119, 6, 0.4)); }
+
+/* 排名小角标 */
+.rank-badge {
+  position: absolute;
+  bottom: -16rpx;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  font-weight: 900;
+  color: #0b0b14;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 4rpx solid #0b0b14;
+  box-shadow: 0 4rpx 10rpx rgba(0,0,0,0.5);
+  z-index: 5;
+}
+.gold .rank-badge { width: 44rpx; height: 44rpx; background: linear-gradient(135deg, #fcd34d, #f59e0b); font-size: 24rpx; }
+.silver .rank-badge { width: 36rpx; height: 36rpx; background: linear-gradient(135deg, #e2e8f0, #94a3b8); font-size: 20rpx; }
+.bronze .rank-badge { width: 36rpx; height: 36rpx; background: linear-gradient(135deg, #fde68a, #b45309); font-size: 20rpx; }
+
+/* 名字和收益率 */
+.nickname { display: block; font-size: 24rpx; color: #e2e8f0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; text-align: center; margin-bottom: 8rpx; }
+.gold .nickname { font-size: 28rpx; font-weight: 600; color: #ffffff; margin-bottom: 12rpx; }
+
+.rate { display: block; font-size: 28rpx; font-weight: 800; font-family: 'DIN Alternate', sans-serif; letter-spacing: 1rpx; }
+.gold .rate { font-size: 34rpx; }
+
+
+/* ---------------- 下方普通排名列表 ---------------- */
+.rk-list-header {
+  display: flex;
+  align-items: center;
+  padding: 0 40rpx 16rpx;
+  font-size: 22rpx;
+  color: rgba(255, 255, 255, 0.4);
+  font-weight: 500;
+}
+.rk-h-rank { width: 60rpx; text-align: center; }
+.rk-h-user { flex: 1; padding-left: 24rpx; }
+.rk-h-days { width: 90rpx; text-align: center; }
+.rk-h-assets { width: 150rpx; text-align: right; }
+.rk-h-rate { width: 140rpx; text-align: right; }
+
+.rk-list-container {
+  padding: 0 32rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.rk-item {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 16rpx;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 20rpx;
+  transition: all 0.2s;
+  border: 1rpx solid rgba(255, 255, 255, 0.02);
+}
+.rk-item:active { background: rgba(255, 255, 255, 0.06); transform: scale(0.98); }
+
+.rk-item-rank { width: 60rpx; display: flex; justify-content: center; }
+.rk-rank-text { font-size: 30rpx; font-weight: 700; color: rgba(255, 255, 255, 0.3); font-family: 'DIN Alternate', sans-serif; font-style: italic; }
+
+.rk-item-user { flex: 1; display: flex; align-items: center; gap: 20rpx; min-width: 0; padding-left: 12rpx; }
+.rk-user-avatar { width: 76rpx; height: 76rpx; border-radius: 50%; background: #1a1a2e; flex-shrink: 0; }
+.rk-user-info { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 6rpx; }
+.rk-user-name { display: block; font-size: 28rpx; font-weight: 600; color: #e2e8f0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-user-meta { display: flex; align-items: center; gap: 12rpx; }
+.rk-user-exchange { font-size: 20rpx; color: rgba(255, 255, 255, 0.4); }
+
+.rk-item-days { width: 90rpx; text-align: center; font-size: 24rpx; color: rgba(255, 255, 255, 0.6); font-weight: 500; }
+.rk-item-assets { width: 150rpx; text-align: right; font-size: 24rpx; color: #cbd5e1; font-family: 'DIN Alternate', sans-serif; }
+.rk-item-rate { width: 140rpx; text-align: right; }
+.rk-rate-value { font-size: 30rpx; font-weight: 700; font-family: 'DIN Alternate', sans-serif; }
+
+/* 加载状态 */
+.rk-load-more { display: flex; align-items: center; justify-content: center; gap: 16rpx; padding: 40rpx; color: rgba(255, 255, 255, 0.4); font-size: 24rpx; }
+.rk-spinner { width: 36rpx; height: 36rpx; border: 4rpx solid rgba(0, 212, 255, 0.1); border-top-color: #00d4ff; border-radius: 50%; animation: spin 0.8s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.rk-no-more { text-align: center; padding: 40rpx; color: rgba(255, 255, 255, 0.2); font-size: 22rpx; letter-spacing: 2rpx; }
+
+/* 全局工具类 */
+.up { color: #10b981 !important; }
+.down { color: #ef4444 !important; }

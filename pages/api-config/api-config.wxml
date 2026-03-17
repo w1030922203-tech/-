@@ -1,0 +1,76 @@
+<!-- api-config.wxml -->
+<view class="page-container api-page">
+
+  <!-- 未通过审核 -->
+  <view wx:if="{{userStatus !== 'approved'}}" class="not-approved">
+    <view class="na-card {{userStatus === 'pending' ? 'pending' : 'rejected'}}">
+      <text class="na-emoji">{{userStatus === 'pending' ? '⏳' : userStatus === 'rejected' ? '❌' : '🔐'}}</text>
+      <text class="na-title">
+        {{userStatus === 'pending' ? '审核中' : userStatus === 'rejected' ? '审核未通过' : '请先登录'}}
+      </text>
+      <text class="na-desc">
+        {{userStatus === 'pending' ? '账号审核通过后即可配置 API 开始参赛' : userStatus === 'rejected' ? '请前往"我的"页面重新申请' : '请先完成注册'}}
+      </text>
+      <button class="btn-primary" style="margin-top:24rpx;width:320rpx" bindtap="goRegister">
+        {{userStatus === 'rejected' ? '重新申请' : '去注册'}}
+      </button>
+    </view>
+  </view>
+
+  <!-- 已审核 - 展示配置表单 -->
+  <view wx:else>
+
+    <!-- 安全说明 -->
+    <view class="security-bar">
+      <text class="sb-icon">🔒</text>
+      <text class="sb-text">请仅开启【只读/查询】权限，平台不做任何交易操作</text>
+      <text class="sb-link" bindtap="showApiGuide">说明 ›</text>
+    </view>
+
+    <!-- 各交易所配置卡 -->
+    <view class="exchange-card card" wx:for="{{exchanges}}" wx:key="id">
+
+      <!-- 卡头 -->
+      <view class="ec-header">
+        <image class="ec-icon" src="{{item.icon}}" mode="aspectFit"/>
+        <text class="ec-name">{{item.name}}</text>
+        <view class="badge badge-green" wx:if="{{item.connected}}">● 已连接</view>
+        <view class="badge badge-gray"  wx:else>未配置</view>
+        <text class="ec-delete" wx:if="{{item.connected}}" bindtap="deleteApiKey" data-id="{{item.id}}">删除</text>
+      </view>
+
+      <!-- 表单 -->
+      <view class="ec-form">
+        <view class="input-wrap">
+          <text class="input-label">API Key</text>
+          <input class="input-field" placeholder="粘贴 API Key" value="{{item.apiKey}}"
+            data-id="{{item.id}}" data-field="apiKey" bindinput="onInput"/>
+        </view>
+        <view class="input-wrap">
+          <text class="input-label">Secret Key</text>
+          <input class="input-field" placeholder="粘贴 Secret Key" password="{{true}}"
+            value="{{item.secretKey}}" data-id="{{item.id}}" data-field="secretKey" bindinput="onInput"/>
+        </view>
+        <view class="input-wrap" wx:if="{{item.needPassphrase}}">
+          <text class="input-label">Passphrase <text style="color:rgba(255,255,255,0.3)">（选填）</text></text>
+          <input class="input-field" placeholder="如设置了Passphrase请填写"
+            value="{{item.passphrase}}" data-id="{{item.id}}" data-field="passphrase" bindinput="onInput"/>
+        </view>
+      </view>
+
+      <!-- 按钮 -->
+      <view class="ec-actions">
+        <button class="ec-btn btn-secondary" bindtap="testConnection" data-id="{{item.id}}"
+          loading="{{testing[item.id]}}" disabled="{{!item.apiKey || !item.secretKey || testing[item.id]}}">
+          测试连接
+        </button>
+        <button class="ec-btn btn-primary" bindtap="saveApiKey" data-id="{{item.id}}"
+          disabled="{{!item.apiKey || !item.secretKey}}">
+          {{item.connected ? '更新' : '保存'}}
+        </button>
+      </view>
+
+    </view>
+
+  </view>
+</view>

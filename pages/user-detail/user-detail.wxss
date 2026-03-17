@@ -1,0 +1,584 @@
+/* 币coin风格 - 用户详情页 */
+.ud-page {
+  background: #0a0a12;
+  min-height: 100vh;
+  padding-bottom: 40rpx;
+}
+
+/* 头部卡片 */
+.ud-header-card {
+  background: linear-gradient(180deg, #1a1a2e 0%, #12121e 100%);
+  padding: 32rpx;
+  border-bottom: 1rpx solid rgba(255,255,255,0.06);
+}
+
+.ud-user-row {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.ud-avatar-wrap {
+  position: relative;
+}
+
+.ud-avatar {
+  width: 100rpx;
+  height: 100rpx;
+  border-radius: 50%;
+  border: 2rpx solid rgba(0,212,255,0.3);
+}
+
+.ud-rank-tag {
+  position: absolute;
+  bottom: -4rpx;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, #ffd700, #ffaa00);
+  padding: 2rpx 12rpx;
+  border-radius: 12rpx;
+  font-size: 18rpx;
+  font-weight: 700;
+  color: #0a0a12;
+}
+
+.ud-user-info {
+  flex: 1;
+}
+
+.ud-name {
+  display: block;
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 8rpx;
+}
+
+.ud-meta {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.5);
+}
+
+.ud-exchange {
+  color: #00d4ff;
+}
+
+.ud-dot {
+  opacity: 0.5;
+}
+
+.ud-follow-btn {
+  height: 56rpx;
+  line-height: 56rpx;
+  padding: 0 24rpx;
+  background: linear-gradient(135deg, #00d4ff, #00a8cc);
+  color: #0a0a12;
+  border: none;
+  border-radius: 28rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.ud-follow-btn.is-following {
+  background: rgba(255,255,255,0.1);
+  color: rgba(255,255,255,0.5);
+}
+
+/* 核心数据卡片 */
+.ud-stats-card {
+  margin: 24rpx;
+  background: #12121e;
+  border-radius: 20rpx;
+  padding: 32rpx;
+  border: 1rpx solid rgba(255,255,255,0.06);
+}
+
+.ud-main-rate {
+  text-align: center;
+  padding-bottom: 32rpx;
+  border-bottom: 1rpx solid rgba(255,255,255,0.06);
+  margin-bottom: 32rpx;
+}
+
+.ud-rate-label {
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.5);
+  margin-bottom: 12rpx;
+}
+
+.ud-rate-value {
+  display: block;
+  font-size: 64rpx;
+  font-weight: 800;
+  line-height: 1.1;
+  margin-bottom: 12rpx;
+}
+
+.ud-rate-sub {
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.5);
+}
+
+.ud-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16rpx;
+}
+
+.ud-stat-item {
+  text-align: center;
+}
+
+.ud-stat-value {
+  display: block;
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 6rpx;
+}
+
+.ud-stat-label {
+  display: block;
+  font-size: 20rpx;
+  color: rgba(255,255,255,0.4);
+}
+
+/* 私密提示 */
+.ud-private {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 100rpx 24rpx;
+  margin: 24rpx;
+  background: #12121e;
+  border-radius: 20rpx;
+  font-size: 28rpx;
+  color: rgba(255,255,255,0.5);
+}
+
+.ud-private-icon {
+  font-size: 64rpx;
+  margin-bottom: 16rpx;
+}
+
+/* 加载中 */
+.ud-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 100rpx;
+  color: rgba(255,255,255,0.5);
+}
+
+.ud-spinner {
+  width: 48rpx;
+  height: 48rpx;
+  border: 3rpx solid rgba(0,212,255,0.2);
+  border-top-color: #00d4ff;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 16rpx;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* 图表卡片 */
+.ud-chart-card {
+  margin: 0 24rpx 24rpx;
+  background: #12121e;
+  border-radius: 20rpx;
+  padding: 28rpx;
+  border: 1rpx solid rgba(255,255,255,0.06);
+}
+
+.ud-chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24rpx;
+}
+
+.ud-chart-title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #fff;
+}
+
+.ud-chart-tabs {
+  display: flex;
+  gap: 8rpx;
+  background: rgba(255,255,255,0.05);
+  border-radius: 8rpx;
+  padding: 4rpx;
+}
+
+.ud-tab {
+  font-size: 22rpx;
+  padding: 8rpx 16rpx;
+  color: rgba(255,255,255,0.5);
+  border-radius: 6rpx;
+}
+
+.ud-tab.active {
+  background: #00d4ff;
+  color: #0a0a12;
+  font-weight: 600;
+}
+
+.ud-chart-main {
+  text-align: center;
+  margin-bottom: 20rpx;
+}
+
+.ud-chart-rate {
+  display: block;
+  font-size: 48rpx;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.ud-chart-date {
+  display: block;
+  font-size: 22rpx;
+  color: rgba(255,255,255,0.4);
+  margin-top: 4rpx;
+}
+
+.ud-chart-stats {
+  display: flex;
+  justify-content: center;
+  gap: 60rpx;
+  padding: 16rpx 0;
+  border-top: 1rpx solid rgba(255,255,255,0.06);
+  border-bottom: 1rpx solid rgba(255,255,255,0.06);
+  margin-bottom: 20rpx;
+}
+
+.ud-cs-item {
+  text-align: center;
+}
+
+.ud-cs-label {
+  display: block;
+  font-size: 20rpx;
+  color: rgba(255,255,255,0.4);
+  margin-bottom: 4rpx;
+}
+
+.ud-cs-value {
+  display: block;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.ud-chart-wrap {
+  height: 500rpx;
+  border-radius: 12rpx;
+  overflow: hidden;
+  background: rgba(0,0,0,0.2);
+}
+
+.ud-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.ud-chart-empty {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255,255,255,0.3);
+  font-size: 24rpx;
+}
+
+/* 持仓卡片 */
+.ud-positions-card {
+  margin: 0 24rpx 24rpx;
+  background: #12121e;
+  border-radius: 20rpx;
+  padding: 28rpx;
+  border: 1rpx solid rgba(255,255,255,0.06);
+}
+
+.ud-pos-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24rpx;
+}
+
+.ud-pos-title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #fff;
+}
+
+.ud-pos-count {
+  font-size: 22rpx;
+  color: rgba(255,255,255,0.4);
+}
+
+.ud-pos-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.ud-pos-item {
+  background: rgba(255,255,255,0.03);
+  border-radius: 16rpx;
+  padding: 24rpx;
+  border: 1rpx solid rgba(255,255,255,0.06);
+}
+
+.ud-pos-item.long {
+  background: linear-gradient(135deg, rgba(16,185,129,0.05) 0%, rgba(16,185,129,0.02) 100%);
+  border-color: rgba(16,185,129,0.12);
+}
+
+.ud-pos-item.short {
+  background: linear-gradient(135deg, rgba(239,68,68,0.05) 0%, rgba(239,68,68,0.02) 100%);
+  border-color: rgba(239,68,68,0.12);
+}
+
+.ud-pos-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20rpx;
+}
+
+.ud-pos-left {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.ud-pos-icon {
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: 50%;
+  background: #1a1a2e;
+}
+
+.ud-pos-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.ud-pos-symbol {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #fff;
+}
+
+.ud-pos-tag {
+  font-size: 18rpx;
+  padding: 4rpx 10rpx;
+  border-radius: 6rpx;
+  font-weight: 600;
+  display: inline-block;
+}
+
+.ud-pos-tag.tag-long {
+  background: rgba(16,185,129,0.12);
+  color: #10b981;
+}
+
+.ud-pos-tag.tag-short {
+  background: rgba(239,68,68,0.12);
+  color: #ef4444;
+}
+
+.ud-pos-right {
+  text-align: right;
+}
+
+.ud-pos-rate {
+  display: block;
+  font-size: 32rpx;
+  font-weight: 700;
+  margin-bottom: 4rpx;
+}
+
+.ud-pos-pnl {
+  display: block;
+  font-size: 22rpx;
+}
+
+.ud-pos-bottom {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 16rpx;
+  border-top: 1rpx solid rgba(255,255,255,0.05);
+}
+
+.ud-pos-cell {
+  text-align: center;
+}
+
+.ud-cell-label {
+  display: block;
+  font-size: 18rpx;
+  color: rgba(255,255,255,0.4);
+  margin-bottom: 4rpx;
+}
+
+.ud-cell-value {
+  display: block;
+  font-size: 22rpx;
+  color: #fff;
+  font-weight: 500;
+}
+
+.ud-pos-empty {
+  text-align: center;
+  padding: 60rpx 0;
+  color: rgba(255,255,255,0.3);
+  font-size: 24rpx;
+}
+
+.ud-balance-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 20rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid rgba(255,255,255,0.06);
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.5);
+}
+
+/* 评论区 */
+.ud-comments-card {
+  margin: 0 24rpx;
+  background: #12121e;
+  border-radius: 20rpx;
+  padding: 28rpx;
+  border: 1rpx solid rgba(255,255,255,0.06);
+}
+
+.ud-com-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24rpx;
+}
+
+.ud-com-title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #fff;
+}
+
+.ud-com-count {
+  font-size: 22rpx;
+  color: rgba(255,255,255,0.4);
+}
+
+.ud-com-input-row {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 24rpx;
+}
+
+.ud-com-input {
+  flex: 1;
+  height: 64rpx;
+  background: rgba(255,255,255,0.05);
+  border-radius: 32rpx;
+  padding: 0 24rpx;
+  font-size: 24rpx;
+  color: #fff;
+  border: 1rpx solid rgba(255,255,255,0.08);
+}
+
+.ud-placeholder {
+  color: rgba(255,255,255,0.3);
+}
+
+.ud-com-send {
+  width: 100rpx;
+  height: 64rpx;
+  line-height: 64rpx;
+  background: linear-gradient(135deg, #00d4ff, #00a8cc);
+  color: #0a0a12;
+  font-size: 24rpx;
+  font-weight: 600;
+  border-radius: 32rpx;
+  border: none;
+  padding: 0;
+}
+
+.ud-com-send[disabled] {
+  background: rgba(255,255,255,0.1);
+  color: rgba(255,255,255,0.3);
+}
+
+.ud-com-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.ud-com-item {
+  display: flex;
+  gap: 16rpx;
+}
+
+.ud-com-avatar {
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1rpx solid rgba(0,212,255,0.2);
+}
+
+.ud-com-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.ud-com-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6rpx;
+}
+
+.ud-com-name {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #fff;
+}
+
+.ud-com-time {
+  font-size: 18rpx;
+  color: rgba(255,255,255,0.3);
+}
+
+.ud-com-text {
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.7);
+  line-height: 1.5;
+  word-wrap: break-word;
+}
+
+.ud-com-empty {
+  text-align: center;
+  padding: 40rpx 0;
+  color: rgba(255,255,255,0.3);
+  font-size: 24rpx;
+}
+
+/* 工具类 */
+.up { color: #10b981 !important; }
+.down { color: #ef4444 !important; }
+.gold { color: #ffd700 !important; }

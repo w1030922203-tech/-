@@ -1,0 +1,180 @@
+<view class="page-container {{readonly?'readonly':''}}">
+
+<!-- ① 头部资产卡片 -->
+<view class="section-pad" style="padding-top:24rpx">
+  <view class="asset-header card">
+    <view class="ah-top">
+      <view class="ah-left">
+        <view class="row center" style="gap:12rpx">
+          <text class="text-muted" style="font-size:26rpx">账户积分</text>
+          <view class="toggle-eye" bindtap="toggleHideAmount">
+            <text style="font-size:36rpx">{{hideAmount?'🙈':'️'}}</text>
+          </view>
+        </view>
+        <view class="ah-amount-wrap">
+          <text class="ah-amount">${{hideAmount?'****':totalAssets}}</text>
+          <image wx:if="{{readonly}}" src="/images/icon-link.png" style="width:32rpx;height:32rpx;margin-left:12rpx" mode="aspectFit"/>
+        </view>
+        <text class="ah-pnl {{profitAmount>=0?'text-up':'text-down'}}">
+          {{profitAmount>=0?'+':''}}${{hideAmount?'****':profitAmount}}
+          ({{profitRate>=0?'+':''}}{{profitRate}}%)
+        </text>
+      </view>
+      <view class="ah-right">
+        <text class="ah-rate-big {{totalRate>=0?'text-up':'text-down'}}">{{totalRate>=0?'+':''}}{{totalRate}}%</text>
+        <text class="ah-rate-label text-muted">数据走势</text>
+      </view>
+    </view>
+    <!-- 月/年数据走势 -->
+    <view class="ah-rates-row">
+      <view class="ahr-item">
+        <text class="ahr-val {{monthRate>=0?'text-up':'text-down'}}">{{monthRate>=0?'+':''}}{{monthRate}}%</text>
+        <text class="ahr-label text-muted">月数据</text>
+        <view class="badge {{monthDays>=25?'badge-green':'badge-gray'}}" style="font-size:18rpx;padding:2rpx 8rpx;margin-top:4rpx">{{monthDays}}天</view>
+      </view>
+      <view class="ahr-divider"></view>
+      <view class="ahr-item">
+        <text class="ahr-val {{yearRate>=0?'text-up':'text-down'}}">{{yearRate>=0?'+':''}}{{yearRate}}%</text>
+        <text class="ahr-label text-muted">年数据</text>
+        <view class="badge {{yearDays>=250?'badge-green':'badge-gray'}}" style="font-size:18rpx;padding:2rpx 8rpx;margin-top:4rpx">{{yearDays}}天</view>
+      </view>
+      <view class="ahr-divider"></view>
+      <view class="ahr-item">
+        <text class="ahr-val {{totalRate>=0?'text-up':'text-down'}}">{{totalRate>=0?'+':''}}{{totalRate}}%</text>
+        <text class="ahr-label text-muted">累计数据</text>
+        <view class="badge badge-blue" style="font-size:18rpx;padding:2rpx 8rpx;margin-top:4rpx">总榜</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ② 参赛资格 -->
+  <view class="section-pad" wx:if="{{!readonly}}">
+    <view class="qualify-card card">
+      <view class="qc-row">
+        <view class="qc-item">
+          <view class="qcr"><text class="qcl">月榜资格</text><text class="qcd {{monthDays>=25?'text-up':'text-muted'}}">{{monthDays}}/25天</text></view>
+          <view class="qbar"><view class="qfill {{monthDays>=25?'fill-green':'fill-blue'}}" style="width:{{monthDays/25*100>100?100:monthDays/25*100}}%"></view></view>
+        </view>
+        <view class="badge {{monthDays>=25?'badge-green':'badge-gray'}}">{{monthDays>=25?'✓ 有资格':'无资格'}}</view>
+      </view>
+      <view class="qc-divider"></view>
+      <view class="qc-row">
+        <view class="qc-item">
+          <view class="qcr"><text class="qcl">年榜资格</text><text class="qcd {{yearDays>=250?'text-up':'text-muted'}}">{{yearDays}}/250天</text></view>
+          <view class="qbar"><view class="qfill {{yearDays>=250?'fill-green':'fill-blue'}}" style="width:{{yearDays/250*100>100?100:yearDays/250*100}}%"></view></view>
+        </view>
+        <view class="badge {{yearDays>=250?'badge-green':'badge-gray'}}">{{yearDays>=250?'✓ 有资格':'无资格'}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ③ 数据走势图表 (基于 ECharts) -->
+  <view class="section-pad">
+    <view class="chart-card card">
+      <view class="chart-title-row">
+        <view class="chart-summary-inline" wx:if="{{chartSummary}}">
+          <text class="csi-rate {{totalRate>=0?'text-up':'text-down'}}">{{totalRate>=0?'+':''}}{{totalRate}}%</text>
+          <text class="csi-label text-muted">总数据走势</text>
+        </view>
+        <view class="chart-range-tabs">
+          <text class="crt {{activeRange==='7d'?'crt-on':''}}"  bindtap="switchRange" data-r="7d">7天</text>
+          <text class="crt {{activeRange==='30d'?'crt-on':''}}" bindtap="switchRange" data-r="30d">30天</text>
+          <text class="crt {{activeRange==='90d'?'crt-on':''}}" bindtap="switchRange" data-r="90d">90天</text>
+          <text class="crt {{activeRange==='1y'?'crt-on':''}}"  bindtap="switchRange" data-r="1y">1年</text>
+        </view>
+      </view>
+      <!-- 图表统计小格 -->
+      <view class="chart-stats-row" wx:if="{{chartSummary}}">
+        <view class="csr-item">
+          <text class="csr-val {{totalRate>=0?'text-up':'text-down'}}">{{totalRate>=0?'+':''}}{{totalRate}}%</text>
+          <text class="csr-label text-muted">数据走势</text>
+        </view>
+        <view class="csr-item">
+          <text class="csr-val text-up">+{{chartSummary.maxRate}}%</text>
+          <text class="csr-label text-muted">最高</text>
+        </view>
+        <view class="csr-item">
+          <text class="csr-val text-down">{{chartSummary.minRate}}%</text>
+          <text class="csr-label text-muted">最低</text>
+        </view>
+        <view class="csr-item">
+          <text class="csr-val">{{chartSummary.days}}天</text>
+          <text class="csr-label text-muted">统计天数</text>
+        </view>
+      </view>
+
+      <!-- ECharts 图表容器 -->
+      <view class="chart-wrap">
+        <ec-canvas wx:if="{{chartData.length>0}}" id="mychart-dom-line" canvas-id="mychart-line" ec="{{ ec }}"></ec-canvas>
+        <view class="chart-empty" wx:else>
+          <text class="text-muted">暂无走势数据</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ④ 操作鉴赏 -->
+  <view class="section-pad" style="padding-bottom:40rpx">
+    <view class="holdings-card card">
+      <view class="hh-header">
+        <text class="hh-title">操作鉴赏</text>
+        <text class="hh-count text-muted">共{{filteredHoldings.length}}个</text>
+      </view>
+
+      <!-- 列表 -->
+      <view class="ud-pos-list">
+        <view class="ud-pos-item {{item.side==='SHORT'?'short':item.side==='LONG'?'long':''}}" wx:for="{{filteredHoldings}}" wx:key="symbol">
+          <view class="ud-pos-top">
+            <view class="ud-pos-left">
+              <image class="ud-pos-icon" src="/images/coins/{{item.symbolLower}}.svg" mode="aspectFit" binderror="onImgErr" data-idx="{{index}}"/>
+              <view class="ud-pos-info">
+                <text class="ud-pos-symbol">{{item.symbolName}}</text>
+                <view class="ud-pos-tag-wrap">
+                  <text class="ud-pos-tag {{item.side==='SHORT'?'tag-short':item.side==='LONG'?'tag-long':''}}">{{item.side==='SHORT'?'南下':item.side==='LONG'?'北上':item.accountLabel}}</text>
+                  <text class="ud-pos-leverage" wx:if="{{item.leverage}}">{{item.leverage}}x</text>
+                </view>
+              </view>
+            </view>
+            <view class="ud-pos-right">
+              <text class="ud-pos-rate {{item.pnlRate>=0?'text-up':'text-down'}}">{{item.pnlRate>=0?'+':''}}{{item.pnlRate}}%</text>
+              <text class="ud-pos-pnl {{item.pnlRate>=0?'text-up':'text-down'}}">{{item.pnlAmt>=0?'+':''}}${{item.pnlAmt}}</text>
+            </view>
+          </view>
+          <view class="ud-pos-bottom">
+            <view class="ud-pos-cell">
+              <text class="ud-cell-label">持有数量</text>
+              <text class="ud-cell-value">{{item.amount}}</text>
+            </view>
+            <view class="ud-pos-cell">
+              <text class="ud-cell-label">开始位置</text>
+              <text class="ud-cell-value">{{item.entryPrice||'-'}}</text>
+            </view>
+            <view class="ud-pos-cell">
+              <text class="ud-cell-label">标记位置</text>
+              <text class="ud-cell-value">{{item.markPrice||'-'}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="ud-pos-empty" wx:if="{{filteredHoldings.length===0}}">
+        <text>暂无持仓</text>
+      </view>
+    </view>
+  </view>
+
+</view>
+
+<!-- 未绑定 API 提示 -->
+<view wx:if="{{hasApiConfig===false}}" class="empty-state">
+  <image src="/images/empty.png" style="width:120rpx;height:120rpx;opacity:0.5" mode="aspectFit"/>
+  <text style="margin-top:24rpx;color:#888">尚未绑定 API</text>
+  <button class="btn-primary" style="margin-top:32rpx;width:400rpx" bindtap="goToApiConfig">去绑定</button>
+</view>
+
+<!-- 加载中 -->
+<view wx:if="{{loading}}" class="page-loading">
+  <view class="spinner"></view>
+</view>
+
+</view>

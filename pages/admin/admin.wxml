@@ -1,0 +1,211 @@
+<!-- admin.wxml -->
+<view class="page-container admin-page">
+
+  <!-- 登录 -->
+  <view wx:if="{{!isAdmin}}" class="login-wrap">
+    <view class="login-card">
+      <text class="login-icon">⚙️</text>
+      <text class="login-title">管理后台</text>
+      <view class="input-wrap">
+        <input
+          class="input-field"
+          placeholder="请输入管理员密码"
+          password="{{true}}"
+          value="{{adminPassword}}"
+          bindinput="onInput"
+          confirm-type="done"
+          bindconfirm="login"
+        />
+      </view>
+      <button class="btn-primary" bindtap="login" loading="{{loading}}">登录</button>
+    </view>
+  </view>
+
+  <!-- 管理界面 -->
+  <view wx:else>
+
+    <!-- 顶部统计 -->
+    <view class="admin-header">
+      <view class="ah-stat">
+        <text class="ah-num">{{stats.total}}</text>
+        <text class="ah-label">总用户</text>
+      </view>
+      <view class="ah-stat">
+        <text class="ah-num text-gold">{{stats.pending}}</text>
+        <text class="ah-label">待审核</text>
+      </view>
+      <view class="ah-stat">
+        <text class="ah-num text-up">{{stats.approved}}</text>
+        <text class="ah-label">已通过</text>
+      </view>
+      <view class="ah-stat">
+        <text class="ah-num text-down">{{stats.rejected}}</text>
+        <text class="ah-label">已拒绝</text>
+      </view>
+      <view class="ah-actions">
+        <text class="ah-refresh" bindtap="onRefresh">刷新</text>
+        <text class="ah-logout" bindtap="logout">退出</text>
+      </view>
+    </view>
+
+    <!-- Tab -->
+    <view class="admin-tabs">
+      <view class="at-item {{activeTab === 'pending' ? 'active' : ''}}" bindtap="switchTab" data-tab="pending">
+        待审核
+        <text class="at-badge" wx:if="{{stats.pending > 0}}">{{stats.pending}}</text>
+      </view>
+      <view class="at-item {{activeTab === 'all' ? 'active' : ''}}" bindtap="switchTab" data-tab="all">全部用户</view>
+      <view class="at-item {{activeTab === 'earnings' ? 'active' : ''}}" bindtap="switchTab" data-tab="earnings">收益管理</view>
+      <view class="at-item {{activeTab === 'activity' ? 'active' : ''}}" bindtap="switchTab" data-tab="activity">活动管理</view>
+    </view>
+
+    <!-- 待审核列表 -->
+    <view wx:if="{{activeTab === 'pending'}}">
+      <view wx:if="{{pendingUsers.length === 0}}" class="empty-state">
+        <text class="empty-icon">✅</text>
+        <text class="empty-title">暂无待审核用户</text>
+      </view>
+      <view class="user-card card" wx:for="{{pendingUsers}}" wx:key="userId">
+        <view class="uc-info">
+          <text class="uc-name">{{item.nickname}}</text>
+          <text class="uc-uid text-muted">UID: {{item.uid}} · {{item.exchange}}</text>
+          <text class="uc-time text-muted">申请时间: {{item.createdAt}}</text>
+        </view>
+        <view class="uc-actions">
+          <button class="uc-btn approve-btn" bindtap="reviewUser" data-userid="{{item.userId}}" data-action="approve">通过</button>
+          <button class="uc-btn reject-btn" bindtap="reviewUser" data-userid="{{item.userId}}" data-action="reject">拒绝</button>
+        </view>
+      </view>
+    </view>
+
+    <!-- 全部用户 -->
+    <view wx:elif="{{activeTab === 'all'}}">
+      <view class="user-row card" wx:for="{{allUsers}}" wx:key="userId">
+        <view class="ur-info">
+          <text class="ur-name">{{item.nickname}}</text>
+          <text class="ur-uid text-muted">{{item.exchange}} · {{item.uid}}</text>
+        </view>
+        <view class="badge badge-green" wx:if="{{item.status === 'approved'}}">已通过</view>
+        <view class="badge badge-yellow" wx:elif="{{item.status === 'pending'}}">待审核</view>
+        <view class="badge badge-red" wx:else>已拒绝</view>
+      </view>
+    </view>
+
+    <!-- 收益管理 -->
+    <view wx:elif="{{activeTab === 'earnings'}}">
+      <view class="section-tip text-muted">点击用户可设置收益余额（股东提现用）</view>
+      <view class="earnings-row card" wx:for="{{earningsUsers}}" wx:key="userId" bindtap="openEarningsEdit" data-userid="{{item.userId}}">
+        <view class="er-info">
+          <text class="er-name">{{item.nickname}}</text>
+          <text class="er-uid text-muted">{{item.exchange}}</text>
+        </view>
+        <view class="er-right">
+          <text class="er-earnings text-gold">${{item.earnings || 0}}</text>
+          <text class="er-edit text-accent">编辑›</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 活动管理 -->
+    <view wx:elif="{{activeTab === 'activity'}}">
+      <!-- 活动类型切换 -->
+      <view class="activity-tabs">
+        <view class="at-item {{activityTab === 'daily' ? 'active' : ''}}" bindtap="switchActivityTab" data-tab="daily">
+          天天有奖
+        </view>
+        <view class="at-item {{activityTab === 'weekly' ? 'active' : ''}}" bindtap="switchActivityTab" data-tab="weekly">
+          周周有奖
+        </view>
+      </view>
+
+      <!-- 参与者列表 -->
+      <view class="activity-section">
+        <view class="section-header">
+          <text class="section-title">今日参与用户（{{activityTab === 'daily' ? dailyParticipants.length : weeklyParticipants.length}}）</text>
+        </view>
+        <view class="participant-list">
+          <view class="participant-item" wx:for="{{activityTab === 'daily' ? dailyParticipants : weeklyParticipants}}" wx:key="userId">
+            <view class="pi-info">
+              <text class="pi-name">{{item.nickname}}</text>
+              <text class="pi-exchange text-muted">{{item.exchange}}</text>
+            </view>
+            <text class="pi-time text-muted">{{item.joinedAt}}</text>
+          </view>
+          <view wx:if="{{activityTab === 'daily' ? dailyParticipants.length === 0 : weeklyParticipants.length === 0}}" class="empty-state">
+            <text class="empty-icon">😢</text>
+            <text class="empty-title">暂无参与者</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 开奖设置 -->
+      <view class="activity-section">
+        <view class="section-header">
+          <text class="section-title">开奖设置</text>
+        </view>
+        <view class="draw-settings card">
+          <view class="setting-row">
+            <text class="setting-label">奖金金额（USDT）</text>
+            <input class="setting-input" type="digit" placeholder="100" value="{{drawAmount}}" bindinput="onDrawAmountInput" />
+          </view>
+          <view class="setting-row">
+            <text class="setting-label">中奖方式</text>
+            <picker mode="selector" range="{{['随机抽取', '虚拟用户']}}" value="{{winnerType === 'random' ? 0 : 1}}" bindchange="onWinnerTypeChange">
+              <view class="setting-picker">{{winnerType === 'random' ? '随机抽取' : '虚拟用户'}}</view>
+            </picker>
+          </view>
+          <view class="setting-row" wx:if="{{winnerType === 'virtual'}}">
+            <text class="setting-label">虚拟用户昵称</text>
+            <input class="setting-input" placeholder="幸运用户 888" value="{{virtualNickname}}" bindinput="onVirtualNicknameInput" />
+          </view>
+          <button class="btn-primary btn-block" bindtap="doDraw">立即开奖</button>
+        </view>
+      </view>
+
+      <!-- 中奖记录 -->
+      <view class="activity-section">
+        <view class="section-header">
+          <text class="section-title">最近中奖记录</text>
+        </view>
+        <view class="winner-list">
+          <view class="winner-item" wx:for="{{winners}}" wx:key="_id">
+            <view class="wi-info">
+              <text class="wi-name">{{item.nickname}}</text>
+              <text class="wi-amount text-gold">${{item.amount}}</text>
+            </view>
+            <view class="wi-meta">
+              <text class="wi-type badge badge-blue">{{item.type === 'daily' ? '天天有奖' : '周周有奖'}}</text>
+              <text class="wi-date text-muted">{{item.date}}</text>
+            </view>
+          </view>
+          <view wx:if="{{winners.length === 0}}" class="empty-state">
+            <text class="empty-icon">📝</text>
+            <text class="empty-title">暂无中奖记录</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 收益编辑弹层 -->
+    <view class="modal-mask" wx:if="{{editEarnings}}" bindtap="cancelEarningsEdit">
+      <view class="modal-box" catchtap="noop">
+        <text class="modal-title">修改收益</text>
+        <text class="modal-user text-muted">{{editEarnings.nickname}}</text>
+        <text class="modal-cur">当前收益：<text class="text-gold">${{editEarnings.currentEarnings}}</text></text>
+        <input
+          class="input-field"
+          placeholder="输入新的收益金额（USDT）"
+          type="digit"
+          value="{{editEarnings.newAmount}}"
+          bindinput="onEarningsInput"
+        />
+        <view style="display:flex;gap:16rpx;margin-top:24rpx">
+          <button class="btn-secondary" style="flex:1" bindtap="cancelEarningsEdit">取消</button>
+          <button class="btn-primary" style="flex:2" bindtap="saveEarnings">确认</button>
+        </view>
+      </view>
+    </view>
+
+  </view>
+
+</view>

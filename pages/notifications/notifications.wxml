@@ -1,0 +1,62 @@
+<!-- notifications.wxml -->
+<view class="page-container notif-page">
+
+  <!-- 头部 -->
+  <view class="notif-header">
+    <text class="nh-title">消息通知</text>
+    <view class="nh-right">
+      <view class="badge badge-red" wx:if="{{unreadCount > 0}}">{{unreadCount}}</view>
+      <text class="nh-read-all text-accent" bindtap="markAllRead" wx:if="{{unreadCount > 0}}">全部已读</text>
+    </view>
+  </view>
+
+  <!-- Tab -->
+  <view class="notif-tabs">
+    <text class="nt {{activeTab==='all'?'nt-active':''}}" bindtap="switchTab" data-tab="all">全部</text>
+    <text class="nt {{activeTab==='unread'?'nt-active':''}}" bindtap="switchTab" data-tab="unread">未读</text>
+    <text class="nt {{activeTab==='ranking'?'nt-active':''}}" bindtap="switchTab" data-tab="ranking">排名变动</text>
+    <text class="nt {{activeTab==='prize'?'nt-active':''}}" bindtap="switchTab" data-tab="prize">奖励</text>
+  </view>
+
+  <!-- 列表 -->
+  <view class="notif-list">
+    <view
+      class="notif-item {{!item.isRead ? 'unread' : ''}}"
+      wx:for="{{notifications}}"
+      wx:key="_id"
+      bindtap="onTap"
+      data-item="{{item}}"
+    >
+      <view class="ni-icon-wrap ni-{{item.type}}">
+        <text wx:if="{{item.type==='ranking'}}">🏆</text>
+        <text wx:elif="{{item.type==='prize'}}">🎁</text>
+        <text wx:elif="{{item.type==='system'}}">📢</text>
+        <text wx:else>📊</text>
+      </view>
+      <view class="ni-content">
+        <view class="ni-top">
+          <text class="ni-title">{{item.title}}</text>
+          <text class="ni-time text-muted">{{item.timeStr}}</text>
+        </view>
+        <text class="ni-body text-muted">{{item.content}}</text>
+      </view>
+      <view class="ni-dot" wx:if="{{!item.isRead}}"></view>
+    </view>
+  </view>
+
+  <!-- 加载 -->
+  <view class="load-more" wx:if="{{loading}}">
+    <text class="text-muted">加载中...</text>
+  </view>
+  <view class="load-more" wx:elif="{{!hasMore && notifications.length > 0}}">
+    <text class="text-muted">— 已显示全部 —</text>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="empty-state" wx:if="{{!loading && notifications.length === 0}}">
+    <text class="empty-icon">🔔</text>
+    <text class="empty-title">暂无通知</text>
+    <text class="empty-desc">排名变动、奖励发放等消息将在此显示</text>
+  </view>
+
+</view>
