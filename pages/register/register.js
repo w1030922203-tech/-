@@ -12,6 +12,7 @@ Page({
         name: 'Binance',
         icon: '/images/binance.png',
         desc: '',
+        commission: '新用户节省 35% 手续，每月手动',
         referralUrl: '',
         referralCode: '',
         uidGuide: '登录币安 → 右上角头像 → 账户信息 → 用户 ID'
@@ -21,6 +22,7 @@ Page({
         name: 'OKX',
         icon: '/images/okx.png',
         desc: '',
+        commission: '新用户节省 40% 手续，每月手动',
         referralUrl: '',
         referralCode: '',
         uidGuide: '登录欧意 → 头像 → 账户设置 → UID'
@@ -30,6 +32,7 @@ Page({
         name: 'HTX',
         icon: '/images/huobi.png',
         desc: '',
+        commission: '新用户节省 40% 手续，每月手动',
         referralUrl: '',
         referralCode: '',
         uidGuide: '登录火币 → 个人中心 → 账号 UID'
@@ -39,6 +42,7 @@ Page({
         name: 'Gate.io',
         icon: '/images/gate.png',
         desc: '',
+        commission: '新用户节省 50% 手续，每月手动',
         referralUrl: '',
         referralCode: '',
         uidGuide: '登录 Gate.io → 头像 → 账户信息 → 我的 UID'

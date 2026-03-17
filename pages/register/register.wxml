@@ -32,6 +32,7 @@
         <image class="ex-icon" src="{{item.icon}}" mode="aspectFit"/>
         <view class="ex-info">
           <text class="ex-name">{{item.name}}</text>
+          <text class="ex-commission" wx:if="{{item.commission}}">{{item.commission}}</text>
         </view>
         <view class="ex-radio {{selectedExchange && selectedExchange.id === item.id ? 'checked' : ''}}"></view>
       </view>

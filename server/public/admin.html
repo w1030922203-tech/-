@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>光合视界 · 管理后台</title>
+<title>光合竞技 · 管理后台</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:-apple-system,'PingFang SC',sans-serif;background:#0a0a12;color:#e2e8f0;min-height:100vh}
@@ -88,7 +88,7 @@ tr:hover td{background:rgba(255,255,255,0.02)}
 <!-- 主界面 -->
 <div id="app" class="app">
   <div class="header">
-    <div class="header-title">🏆 光合视界 · 管理后台</div>
+    <div class="header-title">🏆 光合竞技 · 管理后台</div>
     <div class="header-right">
       <span onclick="loadAll()" style="cursor:pointer;color:#00d4ff;font-size:13px">↻ 刷新</span>
       <button class="btn btn-outline btn-sm" onclick="logout()">退出</button>
@@ -115,6 +115,7 @@ tr:hover td{background:rgba(255,255,255,0.02)}
       <div class="sidebar-item" onclick="showSection('activity')" id="nav-activity">🎁 活动管理</div>
       <div class="sidebar-item" onclick="showSection('reflinks')" id="nav-reflinks">🔗 推荐链接</div>
       <div class="sidebar-item" onclick="showSection('banned')" id="nav-banned">🚫 违禁词</div>
+      <div class="sidebar-item" onclick="showSection('network')" id="nav-network">🌐 代理网络</div>
     </div>
 
     <!-- 内容区 -->
@@ -127,6 +128,7 @@ tr:hover td{background:rgba(255,255,255,0.02)}
       <div id="sec-reflinks" style="display:none"></div>
       <div id="sec-activity" style="display:none"></div>
       <div id="sec-banned" style="display:none"></div>
+      <div id="sec-network" style="display:none"></div>
     </div>
   </div>
 </div>
@@ -227,6 +229,7 @@ async function loadSection(s) {
   else if(s==='reflinks') await loadRefLinks();
   else if(s==='activity') await loadActivity();
   else if(s==='banned') await loadBanned();
+  else if(s==='network') await loadNetwork();
 }
 
 // ===== 待审核 =====
@@ -534,6 +537,62 @@ async function delBanned(id) {
   if(!confirm('删除此违禁词？')) return;
   await fetch(`/api/admin/banned-words/${id}`,{method:'DELETE',headers:{'x-admin-token':adminToken}});
   loadBanned();
+}
+
+// ===== 代理网络 =====
+async function loadNetwork() {
+  const data = await af('/api/admin/network');
+  const el = document.getElementById('sec-network');
+  
+  if (!data.success || !data.network || !data.network.length) {
+    el.innerHTML = '<div class="empty">暂无代理网络数据</div>';
+    return;
+  }
+  
+  el.innerHTML = `
+  <div class="panel" style="margin-bottom:16px">
+    <div class="panel-header">
+      <span>🌐 分级代理网络</span>
+      <div style="font-size:12px;color:rgba(255,255,255,0.5)">
+        总用户：<strong style="color:#00d4ff">${data.totalUsers}</strong> | 
+        顶级用户：<strong style="color:#f59e0b">${data.rootUsers}</strong>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div style="margin-bottom:16px;padding:16px;background:rgba(0,212,255,0.05);border-radius:8px">
+        <div style="font-size:13px;color:rgba(255,255,255,0.6);margin-bottom:8px">💡 使用说明</div>
+        <div style="font-size:12px;color:rgba(255,255,255,0.4);line-height:1.8">
+          • 显示所有用户的邀请关系链<br>
+          • 按团队总人数（包括间接下级）降序排列<br>
+          • 每个用户显示其直接和间接邀请的所有下级
+        </div>
+      </div>
+      
+      <div style="display:grid;gap:12px">
+        ${data.network.map(root => `
+          <div class="panel" style="margin:0">
+            <div style="padding:16px;background:rgba(255,255,255,0.03);border-bottom:1px solid rgba(255,255,255,0.07)">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <div>
+                  <span style="font-size:15px;font-weight:600;color:#fff">${esc(root.nickname)}</span>
+                  <span style="font-size:12px;color:rgba(255,255,255,0.4);margin-left:8px">
+                    ${root.status === 'approved' ? '<span class="bg">已通过</span>' : root.status === 'pending' ? '<span class="by">审核中</span>' : '<span class="br">已拒绝</span>'}
+                  </span>
+                </div>
+                <div style="font-size:13px;color:rgba(255,255,255,0.5)">
+                  团队总人数：<strong style="color:#00d4ff">${root.totalDownlines}</strong> 人
+                </div>
+              </div>
+            </div>
+            <div style="padding:16px;font-family:'Courier New',monospace;font-size:12px;color:rgba(255,255,255,0.6);line-height:1.8;white-space:pre-wrap;background:rgba(0,0,0,0.2)">
+${esc(root.chain)}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  </div>
+  `;
 }
 
 // ===== 审核操作 =====

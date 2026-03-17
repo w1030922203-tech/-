@@ -43,6 +43,11 @@ router.get('/users', adminAuth, async (req, res) => {
     const rMap    = {};
     records.forEach(r => { rMap[r.userId] = r; });
 
+    // 获取所有用户的邀请关系
+    const allUsers = await User.find().select('openid nickname invitedBy').lean();
+    const userMap = {};
+    allUsers.forEach(u => { userMap[u.openid] = u; });
+
     res.json({
       users: users.map(u => ({
         userId:     u.openid,
@@ -53,6 +58,7 @@ router.get('/users', adminAuth, async (req, res) => {
         rejectReason: u.rejectReason,
         isAdmin:    u.isAdmin,
         invitedBy:  u.invitedBy,
+        inviterNickname: userMap[u.invitedBy] ? userMap[u.invitedBy].nickname : '',
         earnings:   u.earnings || 0,
         totalAssets: rMap[u.openid]?.totalAssets || 0,
         monthRate:   rMap[u.openid]?.monthRate   || 0,
@@ -262,4 +268,72 @@ router.post('/add-bonus', adminAuth, async(req,res)=>{
       res.json({success:true});
     }
   } catch(e){ res.status(500).json({error:e.message}); }
+});
+
+// GET /api/admin/network - 获取分级代理网络（邀请关系链）
+router.get('/network', adminAuth, async (req, res) => {
+  try {
+    const allUsers = await User.find().select('openid nickname invitedBy status createdAt').lean();
+    
+    // 构建用户映射
+    const userMap = {};
+    allUsers.forEach(u => {
+      userMap[u.openid] = {
+        ...u,
+        invitees: [] // 下级列表
+      };
+    });
+    
+    // 构建邀请关系树
+    const roots = []; // 顶级用户（没有邀请人）
+    allUsers.forEach(u => {
+      if (u.invitedBy && userMap[u.invitedBy]) {
+        // 有邀请人，添加到邀请人的下级列表
+        userMap[u.invitedBy].invitees.push(userMap[u.openid]);
+      } else {
+        // 没有邀请人，是顶级用户
+        roots.push(userMap[u.openid]);
+      }
+    });
+    
+    // 递归计算每个用户的下级总数（包括间接下级）
+    function countDownlines(user) {
+      let count = user.invitees.length;
+      user.invitees.forEach(invitee => {
+        count += countDownlines(invitee);
+      });
+      return count;
+    }
+    
+    // 递归构建关系链文本
+    function buildChain(user, depth = 0) {
+      let text = '  '.repeat(depth) + `└─ ${user.nickname} (${user.status})\n`;
+      user.invitees.forEach(invitee => {
+        text += buildChain(invitee, depth + 1);
+      });
+      return text;
+    }
+    
+    // 计算每个用户的团队数据
+    const networkData = roots.map(root => {
+      const totalDownlines = countDownlines(root);
+      return {
+        ...root,
+        totalDownlines,
+        chain: buildChain(root)
+      };
+    });
+    
+    // 按团队大小排序
+    networkData.sort((a, b) => b.totalDownlines - a.totalDownlines);
+    
+    res.json({
+      success: true,
+      totalUsers: allUsers.length,
+      rootUsers: roots.length,
+      network: networkData
+    });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
 });

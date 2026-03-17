@@ -3,7 +3,7 @@ App({
     // ⚠️ 上线前改为你的实际服务器地址（必须 HTTPS）
     // 本地开发服务器地址
     // 使用 IP 地址以便手机和电脑都能访问
-    serverUrl: 'http://192.168.1.2:3000/api',
+    serverUrl: 'https://hhghg.exiaztv.cn/api',
     userInfo:  null,
     openid:    null,
     token:     null,
