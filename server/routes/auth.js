@@ -26,6 +26,12 @@ router.post('/register', async (req, res) => {
       // 真实微信登录模式
       if (!code) return res.json({ success: false, message: '缺少微信授权code' });
       
+      console.log('[Auth] 微信登录参数:', {
+        appid: process.env.WX_APPID,
+        secret: process.env.WX_SECRET ? '已设置' : '未设置',
+        code: code
+      });
+      
       const wxRes = await axios.get('https://api.weixin.qq.com/sns/jscode2session', {
         params: {
           appid:      process.env.WX_APPID,
@@ -35,6 +41,8 @@ router.post('/register', async (req, res) => {
         },
         timeout: 8000
       });
+
+      console.log('[Auth] 微信返回:', wxRes.data);
 
       if (wxRes.data.errcode) {
         return res.json({ success: false, message: `微信认证失败: ${wxRes.data.errmsg}` });
