@@ -300,53 +300,104 @@ async function _calcRates(userId, currentAssets, totalNetDeposit) {
     AssetSnapshot.findOne({ userId }).sort({ date: 1 }).lean()
   ]);
 
-  // 累计收益率：基于第一次使用时的资产（固定不变）
-  let cumBaseAssets = firstSnap?.totalAssets;
+  // 时间加权收益率计算（排除充值和提现影响）
+  // 公式：总收益率 = (1 + R1) × (1 + R2) × ... × (1 + Rn) - 1
   
-  // 如果没有历史记录，使用当前资产作为初始基准
-  if (!firstSnap) {
+  const allSnaps = await AssetSnapshot.find({ userId }).sort({ date: 1 }).lean();
+  
+  if (!allSnaps || allSnaps.length === 0) {
+    // 第一次使用，记录初始资产
     console.log(`[RateCalc] 用户 ${userId} 首次使用，记录初始资产：${currentAssets.toFixed(2)} USDT`);
-    cumBaseAssets = currentAssets;
+    // 初始收益率为 0
+    return { 
+      profitAmount: 0, 
+      cumRate: 0, 
+      monthRate: 0, 
+      yearRate: 0, 
+      initAssets: currentAssets 
+    };
   }
   
-  // 收益率计算（不计算充值）：
-  // 收益金额 = 当前资产 - 初始资产 - 净充值
-  // 收益率 = 收益金额 / 初始资产
-  // 这样充值不会影响收益率，只影响可用余额
-  const profitAmount = currentAssets - cumBaseAssets - totalNetDeposit;
-  const cumRate = cumBaseAssets > 0 ? (profitAmount / cumBaseAssets) * 100 : 0;
-
-  // 月收益率：每月清零重新计算
-  let monthRate = 0;
-  if (today === monthStart) {
-    monthRate = 0;
-  } else {
-    // 使用累计收益率作为月收益率
-    monthRate = cumRate;
+  // 时间加权收益率计算
+  let cumRate = 1; // 累计收益率（连乘形式，初始为 1）
+  let prevAssets = allSnaps[0]?.totalAssets || currentAssets;
+  let totalProfit = 0; // 总收益金额
+  let totalPrincipal = prevAssets; // 总投入本金
+  
+  for (let i = 1; i < allSnaps.length; i++) {
+    const currSnap = allSnaps[i];
+    const prevSnap = allSnaps[i - 1];
+    
+    // 计算阶段的净充值（当前快照的累计充值 - 上次快照的累计充值）
+    const netDeposit = (currSnap.netDeposit || 0) - (prevSnap.netDeposit || 0);
+    
+    // 更新总投入本金
+    if (netDeposit > 0) {
+      totalPrincipal += netDeposit; // 充值增加本金
+    } else if (netDeposit < 0) {
+      totalPrincipal += netDeposit; // 提现减少本金
+    }
+    
+    // 阶段收益率 = (当前资产 - 上次资产 - 净充值) / 上次资产
+    const stageProfit = currSnap.totalAssets - prevAssets - netDeposit;
+    const stageRate = prevAssets > 0 ? stageProfit / prevAssets : 0;
+    
+    // 累加到总收益
+    totalProfit += stageProfit;
+    
+    // 时间加权：(1 + R1) × (1 + R2) × ...
+    cumRate = cumRate * (1 + stageRate);
+    
+    // 更新上次资产（使用当前资产，作为下一阶段的基准）
+    prevAssets = currSnap.totalAssets;
   }
-
-  // 年收益率：每年清零重新计算
-  let yearRate = 0;
-  if (today === yearStart) {
-    yearRate = 0;
-  } else {
-    // 使用累计收益率作为年收益率
-    yearRate = cumRate;
+  
+  // 计算最后一个阶段（从最后一次快照到现在）
+  const lastSnap = allSnaps[allSnaps.length - 1];
+  const lastNetDeposit = totalNetDeposit - (lastSnap.netDeposit || 0);
+  
+  // 更新总投入本金
+  if (lastNetDeposit > 0) {
+    totalPrincipal += lastNetDeposit;
+  } else if (lastNetDeposit < 0) {
+    totalPrincipal += lastNetDeposit;
   }
-
-  console.log(`[RateCalc] 用户 ${userId} 收益率计算（实时数据）:`);
+  
+  const lastProfit = currentAssets - lastSnap.totalAssets - lastNetDeposit;
+  const lastRate = lastSnap.totalAssets > 0 ? lastProfit / lastSnap.totalAssets : 0;
+  
+  totalProfit += lastProfit;
+  cumRate = cumRate * (1 + lastRate) - 1; // 减去 1 得到最终收益率
+  
+  // 转换为百分比
+  const cumRatePercent = cumRate * 100;
+  
+  console.log(`[RateCalc] 用户 ${userId} 时间加权收益率计算:`);
   console.log(`  - 当前资产：${currentAssets.toFixed(2)} USDT`);
-  console.log(`  - 初始资产：${cumBaseAssets.toFixed(2)} USDT`);
-  console.log(`  - 净充值：${totalNetDeposit.toFixed(2)} USDT`);
-  console.log(`  - 收益金额：${profitAmount.toFixed(2)} USDT`);
-  console.log(`  - 收益率：累计=${cumRate.toFixed(2)}% 月=${monthRate.toFixed(2)}% 年=${yearRate.toFixed(2)}%`);
-
+  console.log(`  - 初始资产：${allSnaps[0]?.totalAssets.toFixed(2)} USDT`);
+  console.log(`  - 总投入本金：${totalPrincipal.toFixed(2)} USDT`);
+  console.log(`  - 总净充值：${totalNetDeposit.toFixed(2)} USDT`);
+  console.log(`  - 收益金额：${totalProfit.toFixed(2)} USDT`);
+  console.log(`  - 时间加权收益率：${cumRatePercent.toFixed(2)}%`);
+  
+  // 月收益率和年收益率使用相同的逻辑
+  let monthRate = cumRatePercent;
+  let yearRate = cumRatePercent;
+  
+  console.log(`[RateCalc] 用户 ${userId} 收益率计算（时间加权）:`);
+  console.log(`  - 当前资产：${currentAssets.toFixed(2)} USDT`);
+  console.log(`  - 初始资产：${allSnaps[0]?.totalAssets.toFixed(2)} USDT`);
+  console.log(`  - 总投入本金：${totalPrincipal.toFixed(2)} USDT`);
+  console.log(`  - 总净充值：${totalNetDeposit.toFixed(2)} USDT`);
+  console.log(`  - 收益金额：${totalProfit.toFixed(2)} USDT`);
+  console.log(`  - 收益率：累计=${cumRatePercent.toFixed(2)}% 月=${monthRate.toFixed(2)}% 年=${yearRate.toFixed(2)}%`);
+  
   return { 
-    profitAmount: +profitAmount.toFixed(2), 
-    cumRate: +cumRate.toFixed(2), 
+    profitAmount: +totalProfit.toFixed(2), 
+    cumRate: +cumRatePercent.toFixed(2), 
     monthRate: +monthRate.toFixed(2), 
     yearRate: +yearRate.toFixed(2), 
-    initAssets: +cumBaseAssets.toFixed(2)
+    initAssets: allSnaps[0]?.totalAssets || currentAssets 
   };
 }
 
