@@ -1,37 +1,25 @@
 App({
   globalData: {
-    // ⚠️ 上线前改为你的实际服务器地址（必须 HTTPS）
-    // 本地开发服务器地址
-    // 使用 IP 地址以便手机和电脑都能访问
-    serverUrl: 'http://8.135.17.157/api',
+    serverUrl: 'https://hhghg.exiaztv.cn/api',
     userInfo:  null,
     openid:    null,
     token:     null,
     apiKeysUpdated: false,
-    // 全局实时数据（所有页面共享）
     realtimeData: null,
-    realtimeDataTime: 0
+    realtimeDataTime: 0,
+    userHoldingsCache: new Map(),
+    holdingsCacheTime: 0,
+    holdingsCacheTTL: 30000
   },
 
   onLaunch() {
-    // 启动时检查登录状态
     this.checkLoginStatus();
-    
-    // 输出网络调试信息
     console.log('[App] 服务器地址:', this.globalData.serverUrl);
-    console.log('[App] 测试网络连接...');
-    wx.request({
-      url: 'http://8.135.17.157/health',
-      method: 'GET',
-      timeout: 5000,
-      success: (res) => {
-        console.log('[App] ✅ 服务器连接成功:', res.data);
-      },
-      fail: (err) => {
-        console.error('[App] ❌ 服务器连接失败:', err);
-        console.error('[App] 错误详情:', err.errMsg);
-      }
-    });
+  },
+
+  updateUserInfo(userInfo) {
+    this.globalData.userInfo = userInfo;
+    wx.setStorageSync('userInfo', userInfo);
   },
 
   // 检查登录状态，如果 token 无效则清除缓存
@@ -73,35 +61,88 @@ App({
     }
   },
 
-  // 获取全局实时数据（只在第一次或强制刷新时才请求）
+  // 获取全局实时数据（统一从 /ranking/my-data 获取，唯一数据源）
   async getRealtimeData(forceRefresh = false) {
-    // 如果数据存在（2 分钟内），直接返回缓存
     const now = Date.now();
-    if (this.globalData.realtimeData && (now - this.globalData.realtimeDataTime) < 120000) {
-      if (!forceRefresh) {
-        console.log('[App] 使用缓存的实时数据');
-      } else {
-        console.log('[App] 使用缓存的实时数据（2 分钟内，不重复请求）');
-      }
+    
+    // 强制刷新时，清除缓存并重新请求
+    if (forceRefresh) {
+      console.log('[App] 强制刷新实时数据');
+      this.globalData.realtimeData = null;
+      this.globalData.realtimeDataTime = 0;
+    }
+    
+    // 如果数据存在（5 分钟内），直接返回缓存
+    if (this.globalData.realtimeData && (now - this.globalData.realtimeDataTime) < 300000) {
+      console.log('[App] 使用缓存的实时数据');
       return this.globalData.realtimeData;
     }
     
-    // 第一次使用或强制刷新时，请求新数据
-    console.log(forceRefresh ? '[App] 强制刷新实时数据' : '[App] 首次请求实时数据');
-    const data = await this.request({ url: '/assets/realtime' });
+    // 请求新数据（从 /ranking/my-data 获取，包含 holdings）
+    console.log('[App] 请求新的实时数据（从排行榜接口）');
+    const data = await this.request({ url: '/ranking/my-data' });
     if (data && data.success) {
       this.globalData.realtimeData = data;
       this.globalData.realtimeDataTime = now;
-      console.log('[App] 实时数据已更新');
+      console.log('[App] 实时数据已更新，holdings:', data.holdings?.length || 0);
     }
     return data;
   },
 
-  // 更新全局实时数据
+  // 更新全局实时数据（排行榜调用）
   updateRealtimeData(data) {
     this.globalData.realtimeData = data;
     this.globalData.realtimeDataTime = Date.now();
     console.log('[App] 实时数据已手动更新');
+  },
+
+  // 获取用户持仓数据（带缓存）
+  async getUserHoldings(userId, forceRefresh = false) {
+    const now = Date.now();
+    const cacheKey = userId || 'my';
+    const cached = this.globalData.userHoldingsCache.get(cacheKey);
+    
+    // 如果不强制刷新且有缓存（30 秒内），直接返回
+    if (!forceRefresh && cached && (now - cached.time) < this.globalData.holdingsCacheTTL) {
+      console.log(`[App] 使用缓存的持仓数据：${cacheKey}`);
+      return cached.data;
+    }
+    
+    // 请求新数据
+    console.log(`[App] 请求新的持仓数据：${cacheKey}, forceRefresh: ${forceRefresh}`);
+    const url = userId ? `/assets/user-realtime/${userId}` : '/assets/realtime';
+    const data = await this.request({ url });
+    
+    if (data && data.success) {
+      // 更新缓存
+      this.globalData.userHoldingsCache.set(cacheKey, {
+        data,
+        time: now
+      });
+      this.globalData.holdingsCacheTime = now;
+      console.log(`[App] 持仓数据缓存已更新：${cacheKey}, holdings count: ${data.holdings?.length || 0}`);
+      
+      // 如果是自己的数据，同时更新全局实时数据
+      if (!userId) {
+        this.globalData.realtimeData = data;
+        this.globalData.realtimeDataTime = now;
+      }
+    }
+    
+    return data;
+  },
+
+  // 清除持仓缓存
+  clearHoldingsCache(userId) {
+    const cacheKey = userId || 'my';
+    this.globalData.userHoldingsCache.delete(cacheKey);
+    console.log(`[App] 已清除持仓缓存：${cacheKey}`);
+  },
+
+  // 清除所有持仓缓存
+  clearAllHoldingsCache() {
+    this.globalData.userHoldingsCache.clear();
+    console.log('[App] 已清除所有持仓缓存');
   },
 
   // 统一请求封装
@@ -120,7 +161,7 @@ App({
           'Content-Type':  'application/json',
           'Authorization': token ? `Bearer ${token}` : ''
         },
-        timeout: 30000, // 30 秒超时
+        timeout: 60000,
         success: (res) => {
           console.log('[Request] 响应成功:', fullUrl, res.statusCode);
           if (res.statusCode === 401) {
@@ -128,9 +169,7 @@ App({
             wx.removeStorageSync('userInfo');
             this.globalData.token    = null;
             this.globalData.userInfo = null;
-            // 不再强制跳转，让页面自己处理
-            // wx.reLaunch({ url: '/pages/register/register' });
-            resolve(res.data); // 返回数据让页面处理
+            resolve(res.data);
             return;
           }
           resolve(res.data);
@@ -138,8 +177,6 @@ App({
         fail: (err) => {
           console.error('[Request] 网络错误:', options.url);
           console.error('[Request] 错误详情:', err);
-          console.error('[Request] 错误消息:', err.errMsg);
-          // 如果是超时或连接错误，尝试重试一次
           if (err.errMsg && (err.errMsg.includes('timeout') || err.errMsg.includes('fail'))) {
             console.log('[Request] 尝试重试...');
             setTimeout(() => {
@@ -151,16 +188,14 @@ App({
                   'Content-Type':  'application/json',
                   'Authorization': token ? `Bearer ${token}` : ''
                 },
-                timeout: 30000,
+                timeout: 60000,
                 success: (res2) => {
                   if (res2.statusCode === 401) {
                     wx.removeStorageSync('token');
                     wx.removeStorageSync('userInfo');
                     this.globalData.token    = null;
                     this.globalData.userInfo = null;
-                    // 不再强制跳转，让页面自己处理
-                    // wx.reLaunch({ url: '/pages/register/register' });
-                    resolve(res2.data); // 返回数据让页面处理
+                    resolve(res2.data);
                     return;
                   }
                   console.log('[Request] 重试成功:', fullUrl);
@@ -168,7 +203,6 @@ App({
                 },
                 fail: (err2) => {
                   console.error('[Request] 重试失败:', fullUrl);
-                  console.error('[Request] 重试错误详情:', err2);
                   reject(err2);
                 }
               });

@@ -1,58 +1,59 @@
 // register.js
-// 核心商业逻辑：用户必须通过平台提供的推荐链接在交易所注册，填写UID才能参赛
+// 核心商业逻辑：用户必须通过平台提供的推荐链接在平台注册，填写UID才能参赛
 const app = getApp();
 
 Page({
   data: {
     step: 1,  // 1:选平台 + 推荐链接  2:填写 UID/昵称  3:审核状态
     testMode: false,  // 测试模式开关（开发测试用，无需微信登录）
-    exchanges: [
+    platforms: [
       {
         id: 'binance',
-        name: 'Binance',
-        icon: '/images/binance.png',
+        name: 'bian',
+        icon: '/images/bian.png',
         desc: '',
         commission: '新用户节省 35% 手续，每月手动',
         referralUrl: '',
         referralCode: '',
-        uidGuide: '登录币安 → 右上角头像 → 账户信息 → 用户 ID'
+        uidGuide: '登录平台 → 右上角头像 → 账户信息 → 用户 ID'
       },
       {
         id: 'okx',
-        name: 'OKX',
-        icon: '/images/okx.png',
+        name: 'ouyi',
+        icon: '/images/ouyi.png',
         desc: '',
         commission: '新用户节省 40% 手续，每月手动',
         referralUrl: '',
         referralCode: '',
-        uidGuide: '登录欧意 → 头像 → 账户设置 → UID'
+        uidGuide: '登录平台 → 头像 → 账户设置 → UID'
       },
       {
         id: 'huobi',
-        name: 'HTX',
+        name: 'huobi',
         icon: '/images/huobi.png',
         desc: '',
         commission: '新用户节省 40% 手续，每月手动',
         referralUrl: '',
         referralCode: '',
-        uidGuide: '登录火币 → 个人中心 → 账号 UID'
+        uidGuide: '登录平台 → 个人中心 → 账号 UID'
       },
       {
         id: 'gate',
-        name: 'Gate.io',
+        name: 'gate',
         icon: '/images/gate.png',
         desc: '',
         commission: '新用户节省 50% 手续，每月手动',
         referralUrl: '',
         referralCode: '',
-        uidGuide: '登录 Gate.io → 头像 → 账户信息 → 我的 UID'
+        uidGuide: '登录平台 → 头像 → 账户信息 → 我的 UID'
       }
     ],
-    selectedExchange: null,
+    selectedPlatform: null,
     linkCopied: false,   // 是否已复制链接
     uid: '',
     nickname: '',
     inviter: '',
+    promoCode: '',
     loading: false,
     userStatus: null,
     rejectReason: ''
@@ -62,6 +63,14 @@ Page({
     if (options.inviter) {
       this.setData({ inviter: options.inviter });
       wx.setStorageSync('inviter', options.inviter);
+    }
+    if (options.promoCode) {
+      this.setData({ promoCode: options.promoCode });
+      wx.setStorageSync('promoCode', options.promoCode);
+    }
+    const savedPromoCode = wx.getStorageSync('promoCode');
+    if (savedPromoCode && !this.data.promoCode) {
+      this.setData({ promoCode: savedPromoCode });
     }
     
     // 检查是否是刚注册的用户
@@ -73,10 +82,29 @@ Page({
       return;
     }
     
-    // 已登录用户直接跳转到API配置页面，不再停留在审核中页面
+    // 检查用户状态
     const userInfo = wx.getStorageSync('userInfo');
     if (userInfo) {
-      // 直接跳转到API配置页面
+      // 审核未通过的用户可以重新注册
+      if (userInfo.status === 'rejected') {
+        wx.showModal({
+          title: '注册未通过',
+          content: `您的注册申请未通过审核。\n原因：${userInfo.rejectReason || '无'}\n\n请修改信息后重新提交。`,
+          confirmText: '重新注册',
+          showCancel: false,
+          success: () => {
+            // 清除旧数据，允许重新注册
+            wx.removeStorageSync('token');
+            wx.removeStorageSync('userInfo');
+            wx.removeStorageSync('openid');
+            app.globalData.token = null;
+            app.globalData.userInfo = null;
+            app.globalData.openid = null;
+          }
+        });
+        return;
+      }
+      // 已通过或审核中的用户跳转到API配置页面
       wx.navigateTo({ url: '/pages/api-config/api-config' });
     }
     
@@ -89,7 +117,7 @@ Page({
     try {
       const res = await app.request({ url: '/ref-links' });
       if (res) {
-        const exchanges = this.data.exchanges.map(ex => {
+        const platforms = this.data.platforms.map(ex => {
           const link = res[ex.id];
           if (link) {
             return {
@@ -100,17 +128,16 @@ Page({
           }
           return ex;
         });
-        this.setData({ exchanges });
+        this.setData({ platforms });
       }
     } catch (e) {
       console.error('[Register] 加载推荐链接失败:', e);
     }
   },
 
-  // ===== Step 1：选择交易所 =====
-  selectExchange(e) {
+  selectPlatform(e) {
     const id = e.currentTarget.dataset.id;
-    const ex = this.data.exchanges.find(x => x.id === id);
+    const ex = this.data.platforms.find(x => x.id === id);
     
     wx.showModal({
       title: ex.name,
@@ -119,7 +146,7 @@ Page({
       cancelText: '取消',
       success: (res) => {
         if (res.confirm) {
-          this.setData({ selectedExchange: ex, linkCopied: true });
+          this.setData({ selectedPlatform: ex, linkCopied: true });
           wx.setClipboardData({
             data: ex.referralUrl,
             success: () => {
@@ -139,9 +166,8 @@ Page({
     });
   },
 
-  // 跳转到下一步（填写UID）- 保留此方法用于按钮点击
   goToFillUid() {
-    if (!this.data.selectedExchange) {
+    if (!this.data.selectedPlatform) {
       wx.showToast({ title: '请先选择平台', icon: 'none' });
       return;
     }
@@ -154,15 +180,16 @@ Page({
 
   onUidInput(e)      { this.setData({ uid: e.detail.value.trim() }); },
   onNicknameInput(e) { this.setData({ nickname: e.detail.value.trim() }); },
+  onPromoCodeInput(e) { this.setData({ promoCode: e.detail.value.trim().toUpperCase() }); },
 
   // ===== Step 2：提交注册 =====
   async submitRegister() {
-    const { uid, nickname, selectedExchange, inviter } = this.data;
-    console.log('[Register] submitRegister 被调用', { uid, nickname, selectedExchange: selectedExchange?.id, inviter });
+    const { uid, nickname, selectedPlatform, inviter, promoCode } = this.data;
+    console.log('[Register] submitRegister 被调用', { uid, nickname, selectedPlatform: selectedPlatform?.id, inviter, promoCode });
     
-    if (!uid)      { wx.showToast({ title: '请输入交易所 UID', icon: 'none' }); return; }
+    if (!uid)      { wx.showToast({ title: '请输入平台 UID', icon: 'none' }); return; }
     if (!nickname) { wx.showToast({ title: '请输入昵称', icon: 'none' }); return; }
-    if (!selectedExchange) { wx.showToast({ title: '请先选择交易所', icon: 'none' }); return; }
+    if (!selectedPlatform) { wx.showToast({ title: '请先选择平台', icon: 'none' }); return; }
 
     this.setData({ loading: true });
     try {
@@ -182,7 +209,7 @@ Page({
         throw new Error('获取微信登录code失败');
       }
 
-      console.log('[Register] 发送注册请求...', { uid, nickname, exchange: selectedExchange.id });
+      console.log('[Register] 发送注册请求...', { uid, nickname, platform: selectedPlatform.id });
       let res;
       try {
         res = await app.request({
@@ -192,9 +219,10 @@ Page({
             code:     loginRes.code,
             uid,
             nickname,
-            exchange: selectedExchange.id,
+            platform: selectedPlatform.id,
             inviter:  inviter || wx.getStorageSync('inviter') || '',
-            testMode: this.data.testMode  // 测试模式开关
+            promoCode: promoCode || wx.getStorageSync('promoCode') || '',
+            testMode: this.data.testMode
           }
         });
       } catch (requestErr) {
@@ -213,8 +241,6 @@ Page({
         wx.setStorageSync('token',    res.token);
         wx.setStorageSync('userInfo', res.user);
         wx.setStorageSync('openid',   res.user.openid);
-        // 标记为新注册用户，用于跳过审核中页面
-        wx.setStorageSync('justRegistered', true);
         app.globalData.token    = res.token;
         app.globalData.userInfo = res.user;
         app.globalData.openid   = res.user.openid;
@@ -290,7 +316,7 @@ Page({
       
       this.setData({ 
         step: 1, 
-        selectedExchange: null, 
+        selectedplatform: null, 
         uid: '', 
         nickname: '', 
         userStatus: null, 

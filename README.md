@@ -21,7 +21,7 @@
 ## 项目结构
 
 ```
-crypto-contest/
+start-contest/
 ├── app.js / app.json / app.wxss    # 小程序全局
 ├── pages/
 │   ├── index/          # 首页（竞赛数据摘要）

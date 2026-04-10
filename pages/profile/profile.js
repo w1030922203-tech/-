@@ -5,11 +5,38 @@ Page({
     partnerEarnings:0,
     privacyText:'公开',
     privacyOptions:['公开','仅关注者可见','完全私密'],
-    privacyValues:['public','friends','private']
+    privacyValues:['public','friends','private'],
+    referralWarning:false
   },
 
-  onLoad() { this.init(); },
-  onShow() { this.init(); },
+  onLoad() { 
+    this.init(); 
+  },
+  onShow() {
+    const token = wx.getStorageSync('token');
+    const userInfo = wx.getStorageSync('userInfo');
+    if (token && userInfo) {
+      this.setData({ hasLogin: true, userInfo });
+      this.loadStats();
+    }
+  },
+
+  async refreshUserInfo() {
+    try {
+      const res = await app.request({ url:'/user/profile' });
+      if (res.success && res.user) {
+        const userInfo = res.user;
+        wx.setStorageSync('userInfo', userInfo);
+        app.globalData.userInfo = userInfo;
+        const privacyIdx = ['public','friends','private'].indexOf(userInfo.privacyLevel||'public');
+        this.setData({
+          userInfo,
+          privacyText: ['公开','仅关注者可见','完全私密'][privacyIdx>=0?privacyIdx:0]
+        });
+        this.checkStatusBanner(userInfo);
+      }
+    } catch(e) {}
+  },
 
   async init() {
     const token = wx.getStorageSync('token');
@@ -26,7 +53,8 @@ Page({
       const privacyIdx = ['public','friends','private'].indexOf(userInfo.privacyLevel||'public');
       this.setData({
         hasLogin:true, userInfo,
-        privacyText: ['公开','仅关注者可见','完全私密'][privacyIdx>=0?privacyIdx:0]
+        privacyText: ['公开','仅关注者可见','完全私密'][privacyIdx>=0?privacyIdx:0],
+        referralWarning: userInfo.referralValid === false
       });
       this.checkStatusBanner(userInfo);
       this.loadStats();
@@ -44,21 +72,20 @@ Page({
 
   async loadStats() {
     try {
-      // 使用全局实时数据（所有页面共享）
       const realtimeData = await getApp().getRealtimeData();
       if (realtimeData && realtimeData.success) {
         this.setData({
           stats: {
-            monthRate: parseFloat(realtimeData.monthRate || 0).toFixed(2),
+            monthRate: realtimeData.monthRate,
             monthDays: realtimeData.monthDays || 0,
             monthRank: realtimeData.monthRank || 0,
-            yearRate: parseFloat(realtimeData.yearRate || 0).toFixed(2),
+            yearRate: realtimeData.yearRate,
             yearDays: realtimeData.yearDays || 0,
             yearRank: realtimeData.yearRank || 0,
-            totalRate: parseFloat(realtimeData.totalRate || 0).toFixed(2),
+            totalRate: realtimeData.totalRate,
             totalDays: realtimeData.totalDays || 0,
             totalRank: realtimeData.totalRank || 0,
-            totalAssets: parseFloat(realtimeData.totalAssets || 0).toFixed(2)
+            totalPoints: realtimeData.totalPoints
           }
         });
       }
@@ -120,5 +147,14 @@ Page({
     wx.clearStorageSync();
     wx.showToast({title:'缓存已清除',icon:'success'});
     setTimeout(()=>this.init(), 500);
+  },
+
+  showBusinessContact() {
+    wx.showModal({
+      title: '商务合作',
+      content: '客服微信：btc6378\nTG：yb66655',
+      showCancel: false,
+      confirmText: '知道了'
+    });
   }
 });

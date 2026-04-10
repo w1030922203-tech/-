@@ -3,10 +3,11 @@ const mongoose = require('mongoose');
 
 const winnerSchema = new mongoose.Schema({
   userId:    String,
-  nickname:  String,
-  type:      String,
-  amount:    Number,
-  date:      String,
+  uid:       { type: String, required: true },
+  nickname:  { type: String, required: true },
+  type:      { type: String, required: true },
+  amount:    { type: Number, required: true },
+  date:      { type: String, required: true },
   week:      String,
   createdAt: { type: Date, default: Date.now }
 }, { versionKey: false });

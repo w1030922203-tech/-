@@ -3,7 +3,7 @@ const crypto = require('crypto');
 
 const ALGORITHM = 'aes-256-cbc';
 const KEY = Buffer.from(
-  (process.env.ENCRYPTION_KEY || 'crypto_contest_default_key_32char').padEnd(32, '0').slice(0, 32)
+  (process.env.ENCRYPTION_KEY || 'start_contest_default_key_32char').padEnd(32, '0').slice(0, 32)
 );
 
 module.exports = {

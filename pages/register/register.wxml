@@ -6,27 +6,24 @@
     <view class="step-dot {{step >= 1 ? 'active' : ''}}">1</view>
     <view class="step-line {{step >= 2 ? 'active' : ''}}"></view>
     <view class="step-dot {{step >= 2 ? 'active' : ''}}">2</view>
-    <view class="step-line"></view>
-    <view class="step-dot">3</view>
     <view class="step-labels">
       <text>选平台</text>
       <text>填信息</text>
-      <text>等审核</text>
     </view>
   </view>
 
-  <!-- ==================== Step 1：选交易所 + 推荐链接 ==================== -->
+  <!-- ==================== Step 1：选平台 + 推荐链接 ==================== -->
   <view wx:if="{{step === 1}}" class="step-wrap">
     <text class="step-title" bindlongpress="toggleTestMode">第一步：选择平台 {{testMode ? '(测试模式)' : ''}}</text>
     <text class="step-desc">请选择您想统计的交易平台，然后通过专属链接完成注册</text>
 
-    <!-- 交易所列表 -->
+    <!-- 平台列表 -->
     <view class="exchange-list">
       <view
-        class="exchange-item {{selectedExchange && selectedExchange.id === item.id ? 'selected' : ''}}"
-        wx:for="{{exchanges}}"
+        class="exchange-item {{selectedPlatform && selectedPlatform.id === item.id ? 'selected' : ''}}"
+        wx:for="{{platforms}}"
         wx:key="id"
-        bindtap="selectExchange"
+        bindtap="selectPlatform"
         data-id="{{item.id}}"
       >
         <image class="ex-icon" src="{{item.icon}}" mode="aspectFit"/>
@@ -34,31 +31,31 @@
           <text class="ex-name">{{item.name}}</text>
           <text class="ex-commission" wx:if="{{item.commission}}">{{item.commission}}</text>
         </view>
-        <view class="ex-radio {{selectedExchange && selectedExchange.id === item.id ? 'checked' : ''}}"></view>
+        <view class="ex-radio {{selectedPlatform && selectedPlatform.id === item.id ? 'checked' : ''}}"></view>
       </view>
     </view>
 
     <!-- 未选择时的提示 -->
-    <view class="select-tip" wx:if="{{!selectedExchange}}">
-      <text class="select-tip-text">👆 点击上方选择平台，自动复制注册链接</text>
+    <view class="select-tip" wx:if="{{!selectedPlatform}}">
+      <text class="select-tip-text">👆 点击上方选择平台，自动复制注册链接，使用专属链接注册可享高额返佣并且参加排行赢取奖励。</text>
     </view>
 
-    <!-- 已选择交易所提示 -->
-    <view class="referral-box" wx:if="{{selectedExchange}}">
+    <!-- 已选择平台提示 -->
+    <view class="referral-box" wx:if="{{selectedPlatform}}">
       <view class="rb-header">
-        <text class="rb-title">✓ 已选择 {{selectedExchange.name}}</text>
+        <text class="rb-title">✓ 已选择 {{selectedPlatform.name}}</text>
         <text class="rb-tip">注册链接已复制到剪贴板</text>
       </view>
       <view class="rb-steps">
         <text class="rb-step-title">操作步骤：</text>
         <text class="rb-step-item">① 打开浏览器粘贴链接，完成注册</text>
         <text class="rb-step-item">② 注册后获取您的 UID</text>
-        <text class="rb-step-item">③ 点击下方按钮填写 UID 提交审核</text>
+        <text class="rb-step-item">③ 点击下方按钮填写 UID 完成注册</text>
       </view>
       <!-- 如何找到UID提示 -->
       <view class="uid-guide">
         <text class="uid-guide-title">💡 哪里找 UID？</text>
-        <text class="uid-guide-text">{{selectedExchange.uidGuide}}</text>
+        <text class="uid-guide-text">{{selectedPlatform.uidGuide}}</text>
       </view>
       <button
         class="btn-primary"
@@ -74,21 +71,21 @@
 
     <!-- 已选平台提示 -->
     <view class="selected-platform-bar">
-      <image class="spb-icon" src="{{selectedExchange.icon}}" mode="aspectFit"/>
-      <text class="spb-name">{{selectedExchange.name}}</text>
+      <image class="spb-icon" src="{{selectedPlatform.icon}}" mode="aspectFit"/>
+      <text class="spb-name">{{selectedPlatform.name}}</text>
       <text class="spb-change" bindtap="backToStep1">换一个</text>
     </view>
 
     <!-- UID 输入 -->
     <view class="input-wrap">
       <text class="input-label">
-        交易所 UID
+        平台 UID
         <text style="color:#ef4444"> *</text>
         <text class="input-tip"> （必须通过专属链接注册的账号）</text>
       </text>
       <input
         class="input-field"
-        placeholder="粘贴您在{{selectedExchange.name}}的UID"
+        placeholder="粘贴您在{{selectedPlatform.name}}的UID"
         value="{{uid}}"
         bindinput="onUidInput"
         type="number"
@@ -107,14 +104,25 @@
       />
     </view>
 
+    <!-- 推广码输入 -->
+    <view class="input-wrap">
+      <text class="input-label">推广码 <text class="input-tip">（选填，填写可参与每日100U抽奖）</text></text>
+      <input
+        class="input-field"
+        placeholder="填写推广码参与抽奖活动"
+        value="{{promoCode}}"
+        bindinput="onPromoCodeInput"
+        maxlength="10"
+      />
+    </view>
+
     <!-- 重要提示 -->
     <view class="warning-box">
       <text class="warning-icon">⚠️</text>
       <view class="warning-content">
-        <text class="warning-title">审核说明</text>
+        <text class="warning-title">温馨提示</text>
         <text class="warning-text">• UID 提交后不可更改，请仔细核对</text>
-        <text class="warning-text">• 未通过专属链接注册的账号审核将不予通过</text>
-        <text class="warning-text">• 审核通过后即可参与所有竞赛和奖励活动</text>
+        <text class="warning-text">• 注册成功后即可参与所有竞赛和奖励活动</text>
       </view>
     </view>
 
@@ -126,37 +134,20 @@
         disabled="{{!uid || !nickname || loading}}"
         bindtap="submitRegister"
         loading="{{loading}}"
-      >提交审核</button>
+      >完成注册</button>
     </view>
   </view>
 
-  <!-- ==================== Step 3：审核状态 ==================== -->
+  <!-- ==================== Step 3：注册成功 ==================== -->
   <view wx:elif="{{step === 3}}" class="step-wrap status-wrap">
 
-    <!-- 审核中 -->
-    <view wx:if="{{userStatus === 'pending'}}" class="status-card pending-card">
-      <text class="status-emoji">⏳</text>
-      <text class="status-title">审核中</text>
-      <text class="status-desc">您的申请已提交，管理员将在1-3个工作日内完成审核。</text>
-      <text class="status-desc" style="color:rgba(255,255,255,0.35);font-size:24rpx;margin-top:8rpx">审核通过后即可参与月度竞赛和天天抽奖</text>
-      <button class="btn-secondary" style="margin-top:32rpx;width:100%" bindtap="goHome">先去看看首页</button>
-    </view>
-
-    <!-- 审核通过 -->
-    <view wx:elif="{{userStatus === 'approved'}}" class="status-card approved-card">
+    <!-- 注册成功 -->
+    <view class="status-card approved-card">
       <text class="status-emoji">🎉</text>
-      <text class="status-title">审核通过！</text>
-      <text class="status-desc">欢迎加入光合视界！去配置 API，系统将自动开始统计您的数据。</text>
+      <text class="status-title">注册成功！</text>
+      <text class="status-desc">欢迎加入光合竞技！去配置 API，系统将自动开始统计您的数据。</text>
       <button class="btn-primary" style="margin-top:32rpx;width:100%" bindtap="goToApiConfig">去配置 API，开始记录</button>
       <button class="btn-secondary" style="margin-top:16rpx;width:100%" bindtap="goHome">先看看首页</button>
-    </view>
-
-    <!-- 审核拒绝 -->
-    <view wx:elif="{{userStatus === 'rejected'}}" class="status-card rejected-card">
-      <text class="status-emoji">❌</text>
-      <text class="status-title">审核未通过</text>
-      <text class="status-desc">原因：{{rejectReason || 'UID 未能验证为通过专属链接注册的账号，请使用专属链接重新注册后申请'}}</text>
-      <button class="btn-primary" style="margin-top:32rpx;width:100%" bindtap="reApply">重新申请</button>
     </view>
 
   </view>

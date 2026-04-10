@@ -23,8 +23,9 @@
       <text class="rk-my-label">我的排名</text>
       <view class="rk-my-rank-row">
         <text class="rk-my-rank">第 <text class="rank-num">{{myRank.rank||'-'}}</text> 名</text>
-        <view class="rk-badge {{myRank.qualified?'rk-badge-green':'rk-badge-gray'}}">
-          {{myRank.qualified?'有奖励资格':'无奖励资格'}}
+        <view class="rk-status-indicator {{myRank.qualified?'qualified':'unqualified'}}">
+          <view class="rk-status-dot {{myRank.qualified?'qualified':'unqualified'}}"></view>
+          <text>{{myRank.qualified?'有资格':'无资格'}}</text>
         </view>
       </view>
       <text class="rk-my-days">已统计 {{myRank.days||0}} 天 · 需满 {{currentConfig.minDays}} 天获奖励资格</text>
@@ -102,11 +103,10 @@
       <text class="rk-h-rank">排名</text>
       <text class="rk-h-user">选手</text>
       <text class="rk-h-days">天数</text>
-      <text class="rk-h-assets">总资产</text>
       <text class="rk-h-rate">收益率</text>
     </view>
 
-    <!-- 第 4 名及以后 -->
+    <!-- 第 4-20 名 -->
     <view class="rk-list-container" wx:if="{{rankingList.length > 3}}">
       <view class="rk-item" 
             wx:for="{{rankingList}}" 
@@ -123,16 +123,15 @@
           <view class="rk-user-info">
             <text class="rk-user-name">{{item.nickname}}</text>
             <view class="rk-user-meta">
-              <text class="rk-user-exchange">{{item.exchange||'未知'}}</text>
-              <view class="rk-user-badge {{item.qualified?'rk-badge-green':'rk-badge-gray'}}">
-                {{item.qualified?'有资格':'无资格'}}
+              <view class="rk-platform {{item.exchange||'default'}}">
+                <text class="rk-platform-icon">{{item.exchange==='binance'?'BN':item.exchange==='okx'?'OK':item.exchange==='huobi'?'HB':item.exchange==='gate'?'GT':'--'}}</text>
               </view>
+              <view class="rk-status-dot {{item.qualified?'qualified':'unqualified'}}"></view>
             </view>
           </view>
         </view>
 
         <text class="rk-item-days">{{item.days||0}}天</text>
-        <text class="rk-item-assets">${{item.totalAssets}}</text>
         <view class="rk-item-rate">
           <text class="rk-rate-value {{item.rate>=0?'up':'down'}}">{{item.rate>=0?'+':''}}{{item.rate}}%</text>
         </view>

@@ -4,7 +4,7 @@
   <view class="ud-header-card" wx:if="{{userInfo}}">
     <view class="ud-user-row">
       <view class="ud-avatar-wrap">
-        <image class="ud-avatar" src="{{userInfo.avatar||'/images/default-avatar.png'}}" mode="aspectFill"/>
+        <image class="ud-avatar" src="{{userInfo.avatar||'/images/default-avatar.png'}}" mode="aspectFill" binderror="onAvatarError"/>
         <view class="ud-rank-tag" wx:if="{{rankInfo && rankInfo.monthRank <= 10}}">
           <text>TOP{{rankInfo.monthRank}}</text>
         </view>
@@ -12,7 +12,7 @@
       <view class="ud-user-info">
         <text class="ud-name">{{userInfo.nickname}}</text>
         <view class="ud-meta">
-          <text class="ud-exchange">{{userInfo.exchange || 'Binance'}}</text>
+          <text class="ud-exchange">{{platformName || '平台A'}}</text>
           <text class="ud-dot">·</text>
           <text class="ud-days">{{rankInfo ? rankInfo.monthDays : 0}}天</text>
         </view>
@@ -28,26 +28,26 @@
     <!-- 总收益率 -->
     <view class="ud-main-rate">
       <view class="ud-rate-label">累计数据</view>
-      <view class="ud-rate-value {{totalRate>=0?'up':'down'}}">
-        {{totalRate>=0?'+':''}}{{totalRate}}%
+      <view class="ud-rate-value {{totalRateNum>=0?'up':'down'}}">
+        {{totalRateNum>=0?'+':''}}{{totalRate}}%
       </view>
       <view class="ud-rate-sub">
-        累计数据 <text class="{{profitAmount>=0?'up':'down'}}">{{profitAmount>=0?'+':''}}${{profitAmount}}</text>
+        累计数据 <text class="{{profitPointsNum>=0?'up':'down'}}">{{profitPointsNum>=0?'+':''}}${{profitPoints}}</text>
       </view>
     </view>
 
     <!-- 数据网格 -->
     <view class="ud-stats-grid">
       <view class="ud-stat-item">
-        <text class="ud-stat-value">${{totalAssets}}</text>
+        <text class="ud-stat-value">${{totalPoints}}</text>
         <text class="ud-stat-label">账户积分</text>
       </view>
       <view class="ud-stat-item">
-        <text class="ud-stat-value {{monthRate>=0?'up':'down'}}">{{monthRate>=0?'+':''}}{{monthRate}}%</text>
+        <text class="ud-stat-value {{monthRateNum>=0?'up':'down'}}">{{monthRateNum>=0?'+':''}}{{monthRate}}%</text>
         <text class="ud-stat-label">月数据</text>
       </view>
       <view class="ud-stat-item">
-        <text class="ud-stat-value {{yearRate>=0?'up':'down'}}">{{yearRate>=0?'+':''}}{{yearRate}}%</text>
+        <text class="ud-stat-value {{yearRateNum>=0?'up':'down'}}">{{yearRateNum>=0?'+':''}}{{yearRate}}%</text>
         <text class="ud-stat-label">年数据</text>
       </view>
       <view class="ud-stat-item">
@@ -73,11 +73,7 @@
   <view class="ud-chart-card" wx:if="{{canViewAssets && !assetsLoading}}">
     <view class="ud-chart-header">
       <text class="ud-chart-title">数据走势</text>
-      <view class="ud-chart-tabs">
-        <view class="ud-tab {{activeRange==='30d'?'active':''}}" bindtap="switchRange" data-r="30d">1 月</view>
-        <view class="ud-tab {{activeRange==='90d'?'active':''}}" bindtap="switchRange" data-r="90d">3 月</view>
-        <view class="ud-tab {{activeRange==='1y'?'active':''}}" bindtap="switchRange" data-r="1y">1 年</view>
-      </view>
+      <text class="ud-chart-rate {{totalRateNum>=0?'up':'down'}}">{{totalRateNum>=0?'+':''}}{{totalRate}}%</text>
     </view>
 
     <view class="ud-chart-wrap">
@@ -94,7 +90,7 @@
     </view>
 
     <view class="ud-pos-list" wx:if="{{contractHoldings.length>0}}">
-      <view class="ud-pos-item {{item.side==='SHORT'?'short':item.side==='LONG'?'long':''}}" wx:for="{{contractHoldings}}" wx:key="symbol">
+      <view class="ud-pos-item {{item.side==='SHORT'?'short':item.side==='LONG'?'long':''}}" wx:for="{{contractHoldings}}" wx:key="index">
         <view class="ud-pos-top">
           <view class="ud-pos-left">
             <image class="ud-pos-icon" src="/images/coins/{{item.symbolLower}}.svg" mode="aspectFit" binderror="onImgErr" data-idx="{{index}}"/>
@@ -107,8 +103,8 @@
             </view>
           </view>
           <view class="ud-pos-right">
-            <text class="ud-pos-rate {{item.pnlRate>=0?'up':'down'}}">{{item.pnlRate>=0?'+':''}}{{item.pnlRate}}%</text>
-            <text class="ud-pos-pnl {{item.pnlRate>=0?'up':'down'}}">{{item.pnlAmt>=0?'+':''}}${{item.pnlAmt}}</text>
+            <text class="ud-pos-rate {{item.pnlRate>=0?'text-up':'text-down'}}">{{item.pnlRate>=0?'+':''}}{{item.pnlRate}}%</text>
+            <text class="ud-pos-pnl {{item.pnlRate>=0?'text-up':'text-down'}}">{{item.pnlAmt>=0?'+':''}}${{item.pnlAmt}}</text>
           </view>
         </view>
         <view class="ud-pos-bottom">
@@ -118,11 +114,11 @@
           </view>
           <view class="ud-pos-cell">
             <text class="ud-cell-label">开始位置</text>
-            <text class="ud-cell-value">${{item.entryPrice}}</text>
+            <text class="ud-cell-value">{{item.entryPrice||'-'}}</text>
           </view>
           <view class="ud-pos-cell">
             <text class="ud-cell-label">标记位置</text>
-            <text class="ud-cell-value">${{item.markPrice}}</text>
+            <text class="ud-cell-value">{{item.markPrice||'-'}}</text>
           </view>
         </view>
       </view>
@@ -130,11 +126,6 @@
 
     <view class="ud-pos-empty" wx:if="{{contractHoldings.length===0}}">
       <text>暂无持仓</text>
-    </view>
-
-    <view class="ud-balance-row" wx:if="{{contractBalance>0}}">
-      <text>合约账户余额</text>
-      <text>${{contractBalance}}</text>
     </view>
   </view>
 

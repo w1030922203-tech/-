@@ -3,7 +3,7 @@ Page({
   data: {
     hasLogin:false, userInfo:null,
     isPartner:false, inviteCount:0, inviteList:[], earnings:0,
-    withdrawHistory:[], loading:false
+    exchangeHistory:[], loading:false, promoCode:''
   },
   onLoad()  { this.init(); },
   onShow()  { this.init(); },
@@ -19,31 +19,33 @@ Page({
         inviteCount:res.inviteCount||0,
         inviteList: res.inviteList||[],
         earnings:   res.earnings||0,
-        withdrawHistory: res.withdrawHistory||[]
+        exchangeHistory: res.exchangeHistory||[],
+        promoCode:  res.promoCode||''
       });
     } catch(e){} finally{this.setData({loading:false});}
   },
-  copyInviteLink() {
-    const openid=wx.getStorageSync('openid');
-    const link=`https://你的域名/register?inviter=${openid}`;
-    wx.setClipboardData({ data:link, success:()=>wx.showToast({title:'邀请链接已复制',icon:'success'}) });
-  },
-  shareInvite() {
-    wx.showShareMenu({ withShareTicket:true, menus:['shareAppMessage','shareTimeline'] });
-    wx.showToast({ title:'点击右上角分享', icon:'none' });
-  },
   onShareAppMessage() {
     const openid=wx.getStorageSync('openid');
-    return { title:'我在参加数据记录活动，来一起赚积分！', path:`/pages/register/register?inviter=${openid}`, imageUrl:'/images/share-cover.png' };
+    return { title:'快来观战大神操作，有惊喜！', path:`/pages/index/index?inviter=${openid}`, imageUrl:'/images/activity.png' };
   },
-  async applyWithdraw() {
+  copyPromoCode() {
+    const code = this.data.promoCode;
+    if (!code) { wx.showToast({title:'暂无推广码',icon:'none'}); return; }
+    wx.setClipboardData({
+      data: code,
+      success: () => {
+        wx.showToast({title:'推广码已复制',icon:'success'});
+      }
+    });
+  },
+  applyExchange: async function() {
     const { earnings } = this.data;
     if (earnings <= 0) { wx.showToast({ title: '暂无可兑换余额', icon: 'none' }); return; }
     if (earnings < 10) { wx.showToast({ title: '最低兑换 10 积分', icon: 'none' }); return; }
     
     const m = await new Promise(r => wx.showModal({
       title: '确认兑换',
-      content: `申请兑换 ¥${earnings} 积分\n\n兑换申请提交后，管理员会根据您的信息审核发放`,
+      content: `申请兑换 ¥${earnings} 积分\n\n兑换申请提交后，管理员会处理发放`,
       confirmText: '确认申请',
       success: r
     }));
@@ -52,13 +54,13 @@ Page({
     wx.showLoading({ title: '提交中...' });
     try {
       const res = await app.request({
-        url: '/partner/withdraw',
+        url: '/partner/exchange',
         method: 'POST',
         data: { amount: earnings }
       });
       if (res.success) {
-        wx.showToast({ title: '提现申请已提交', icon: 'success' });
-        this.init(); // 刷新数据
+        wx.showToast({ title: '兑换申请已提交', icon: 'success' });
+        this.init();
       } else {
         wx.showModal({ title: '提交失败', content: res.message || '请稍后重试', showCancel: false });
       }
@@ -70,7 +72,7 @@ Page({
   },
   viewInviteDetail() {
     if (!this.data.inviteList.length) { wx.showToast({title:'暂无邀请记录',icon:'none'}); return; }
-    const names=this.data.inviteList.map((u,i)=>`${i+1}. ${u.nickname||'用户'} (${u.status==='approved'?'已审核':'审核中'})`).join('\n');
+    const names=this.data.inviteList.map((u,i)=>`${i+1}. ${u.nickname||'用户'}`).join('\n');
     wx.showModal({ title:`我的邀请名单 (${this.data.inviteCount}人)`, content:names, showCancel:false });
   }
 });

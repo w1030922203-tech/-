@@ -29,3 +29,6 @@
 .wd-time { display:block; font-size:22rpx; margin-top:4rpx; }
 .rule-title { display:block; font-size:28rpx; font-weight:600; color:#fff; margin-bottom:20rpx; }
 .rule-item { display:block; font-size:24rpx; color:rgba(255,255,255,0.5); line-height:1.7; margin-bottom:8rpx; }
+.promo-code-box { text-align:center; padding:24rpx 0; }
+.promo-code-text { display:block; font-size:56rpx; font-weight:800; color:#00d4ff; letter-spacing:16rpx; margin-bottom:12rpx; }
+.promo-code-tip { display:block; font-size:22rpx; color:rgba(255,255,255,0.4); margin-bottom:8rpx; }

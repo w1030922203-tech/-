@@ -379,6 +379,8 @@
   color: #fff;
 }
 
+.ud-pos-tag-wrap { display: flex; align-items: center; gap: 8rpx; }
+
 .ud-pos-tag {
   font-size: 18rpx;
   padding: 4rpx 10rpx;
@@ -386,6 +388,8 @@
   font-weight: 600;
   display: inline-block;
 }
+
+.ud-pos-leverage { font-size: 18rpx; color: rgba(255,255,255,0.5); font-weight: 600; }
 
 .ud-pos-tag.tag-long {
   background: rgba(16,185,129,0.12);

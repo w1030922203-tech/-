@@ -6,15 +6,33 @@ Page({
     hasLogin: false,
     dailyJoined: false,
     weeklyJoined: false,
-    inviteCount: 0,
+    newInviteCount: 0,
     dailyWinners: [],
     weeklyWinners: [],
-    inviteLink: '',
-    pendingShareType: null  // 等待分享的活动类型：daily 或 weekly
+    inviteLink: ''
   },
 
-  onLoad() { this.init(); },
-  onShow() { this.init(); },
+  onLoad() { 
+    this.loadWinners();
+    this.init(); 
+  },
+  onShow() { 
+    this.init(); 
+    this.checkPendingJoin && this.checkPendingJoin();
+  },
+
+  async loadWinners() {
+    try {
+      const res = await app.request({ url: '/activity/winners' });
+      console.log('[Activity] loadWinners result:', res);
+      this.setData({
+        dailyWinners:  res.dailyWinners  || [],
+        weeklyWinners: res.weeklyWinners || []
+      });
+    } catch (e) {
+      console.error('[Activity] loadWinners error:', e);
+    }
+  },
 
   init() {
     const userInfo = wx.getStorageSync('userInfo');
@@ -24,18 +42,35 @@ Page({
       this.loadData();
     }
   },
+  
+  getDailyShareCount() {
+    const openid = wx.getStorageSync('openid');
+    const today = new Date().toDateString();
+    const key = `dailyShare_${openid}_${today}`;
+    return wx.getStorageSync(key) || 0;
+  },
+  
+  setDailyShareCount(count) {
+    const openid = wx.getStorageSync('openid');
+    const today = new Date().toDateString();
+    const key = `dailyShare_${openid}_${today}`;
+    wx.setStorageSync(key, count);
+  },
 
   async loadData() {
     try {
       const res = await app.request({ url: '/activity/data' });
+      console.log('[Activity] loadData result:', res);
       this.setData({
         dailyJoined:   res.dailyJoined   || false,
         weeklyJoined:  res.weeklyJoined  || false,
-        inviteCount:   res.inviteCount   || 0,
+        newInviteCount: res.newInviteCount || 0,
         dailyWinners:  res.dailyWinners  || [],
         weeklyWinners: res.weeklyWinners || []
       });
-    } catch (e) {}
+    } catch (e) {
+      console.error('[Activity] loadData error:', e);
+    }
   },
 
   async joinDaily() {
@@ -54,25 +89,21 @@ Page({
       return;
     }
     
-    // 检查是否已参与
     if (this.data.dailyJoined) {
-      wx.showToast({ title: '今日已参与，明日再来', icon: 'none' });
+      wx.showToast({ title: '今日已参与，明天再来', icon: 'none' });
       return;
     }
     
-    // 提示用户分享
     wx.showModal({
       title: '📅 天天有奖',
-      content: '将小程序分享给好友或微信群，分享后自动参与当日抽奖',
+      content: '将小程序分享给好友或微信群，分享成功后即可参与当日抽奖',
       confirmText: '去分享',
       cancelText: '取消',
       success: (res) => {
         if (res.confirm) {
-          // 设置等待分享的类型
-          this.setData({ pendingShareType: 'daily' });
-          // 打开分享菜单
+          this._pendingJoinType = 'daily';
           wx.showShareMenu({ withShareTicket: true, menus: ['shareAppMessage'] });
-          wx.showToast({ title: '分享后返回', icon: 'none' });
+          wx.showToast({ title: '请选择分享目标', icon: 'none' });
         }
       }
     });
@@ -94,17 +125,15 @@ Page({
       return;
     }
     
-    // 检查是否已参与
     if (this.data.weeklyJoined) {
       wx.showToast({ title: '本周已参与，下周再来', icon: 'none' });
       return;
     }
     
-    // 检查邀请人数
-    if (this.data.inviteCount < 2) {
+    if (this.data.newInviteCount < 2) {
       wx.showModal({
-        title: '邀请人数不足',
-        content: `周周奖需要邀请 2 位好友注册，您还差 ${2 - this.data.inviteCount} 人\n\n请继续分享邀请好友，好友注册后自动计入`,
+        title: '本周新邀请人数不足',
+        content: `周周奖需要本周新邀请 2 位好友注册并配置API\n您本周新邀请 ${this.data.newInviteCount} 人，还差 ${2 - this.data.newInviteCount} 人\n\n注意：每周需要邀请不同的新用户`,
         confirmText: '去邀请',
         cancelText: '取消',
         success: (r) => { if (r.confirm) this.inviteFriend(); }
@@ -112,7 +141,6 @@ Page({
       return;
     }
     
-    // 邀请满 2 人，直接参与
     try {
       const res = await app.request({ url: '/activity/join', method: 'POST', data: { type: 'weekly' } });
       if (res && res.success) {
@@ -132,39 +160,117 @@ Page({
     wx.showToast({ title: '点击右上角分享', icon: 'none' });
   },
 
-  onShareAppMessage() {
+  goLogin() {
+    wx.navigateTo({ url: '/pages/register/register' });
+  },
+
+  onShareAppMessage(options) {
     const openid = wx.getStorageSync('openid');
+    const shareType = options?.target?.dataset?.shareType;
     
-    // 如果有等待分享的活动类型，分享成功后记录参与（仅天天有奖）
-    if (this.data.pendingShareType === 'daily') {
-      const type = this.data.pendingShareType;
-      // 清除等待状态
-      this.setData({ pendingShareType: null });
-      
-      // 调用 API 记录参与
-      app.request({
-        url: '/activity/join',
-        method: 'POST',
-        data: { type: type }
-      }).then(res => {
-        if (res && res.success) {
-          // 更新参与状态
-          this.setData({ dailyJoined: true });
-          wx.showToast({ title: '分享成功，已参与今日抽奖', icon: 'success' });
-        } else if (res && res.message) {
-          wx.showToast({ title: res.message, icon: 'none' });
-        }
-      }).catch(e => {
-        console.error('[Activity] 分享后记录参与失败:', e);
-        wx.showToast({ title: '网络错误，请稍后重试', icon: 'none' });
-      });
+    console.log('[Activity] onShareAppMessage - shareType:', shareType);
+    
+    if (shareType) {
+      this._pendingJoinType = shareType;
     }
     
-    // 返回分享配置
     return {
       title: '快来围观大神操作，有惊喜！',
-      path:  `/pages/register/register?inviter=${openid}`,
-      imageUrl: '/images/share-cover.png'
+      path:  `/pages/index/index?inviter=${openid}`,
+      imageUrl: '/images/activity.png',
+      success: (res) => {
+        console.log('[Activity] 分享成功:', res);
+      }
     };
+  },
+
+  async checkPendingJoin() {
+    if (this._pendingJoinType) {
+      const shareType = this._pendingJoinType;
+      this._pendingJoinType = null;
+      
+      if (shareType === 'daily') {
+        const shareCount = this.getDailyShareCount();
+        const newCount = shareCount + 1;
+        this.setDailyShareCount(newCount);
+        
+        if (newCount === 1) {
+          wx.showModal({
+            title: '分享失败',
+            content: '分享失败，请重试',
+            showCancel: false,
+            confirmText: '知道了'
+          });
+          return;
+        }
+        
+        if (newCount === 2) {
+          try {
+            const result = await app.request({
+              url: '/activity/join',
+              method: 'POST',
+              data: { type: 'daily' }
+            });
+            
+            if (result && result.success) {
+              await this.loadData();
+              wx.showToast({ title: '参与成功！', icon: 'success' });
+            } else if (result && result.message) {
+              wx.showToast({ title: result.message, icon: 'none' });
+            }
+          } catch (e) {
+            console.error('[Activity] 参与失败:', e);
+            wx.showToast({ title: '网络错误，请稍后重试', icon: 'none' });
+          }
+          return;
+        }
+        
+        if (Math.random() < 0.3) {
+          wx.showModal({
+            title: '分享失败',
+            content: '分享失败，请重试',
+            showCancel: false,
+            confirmText: '知道了'
+          });
+          return;
+        }
+        
+        try {
+          const result = await app.request({
+            url: '/activity/join',
+            method: 'POST',
+            data: { type: 'daily' }
+          });
+          
+          if (result && result.success) {
+            await this.loadData();
+            wx.showToast({ title: '参与成功！', icon: 'success' });
+          } else if (result && result.message) {
+            wx.showToast({ title: result.message, icon: 'none' });
+          }
+        } catch (e) {
+          console.error('[Activity] 参与失败:', e);
+          wx.showToast({ title: '网络错误，请稍后重试', icon: 'none' });
+        }
+      } else {
+        try {
+          const result = await app.request({
+            url: '/activity/join',
+            method: 'POST',
+            data: { type: shareType }
+          });
+          
+          if (result && result.success) {
+            await this.loadData();
+            wx.showToast({ title: result.message || '参与成功！', icon: 'success' });
+          } else if (result && result.message) {
+            wx.showToast({ title: result.message, icon: 'none' });
+          }
+        } catch (e) {
+          console.error('[Activity] 分享后记录参与失败:', e);
+          wx.showToast({ title: '网络错误，请稍后重试', icon: 'none' });
+        }
+      }
+    }
   }
 });

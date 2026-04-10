@@ -12,11 +12,11 @@
           </view>
         </view>
         <view class="ah-amount-wrap">
-          <text class="ah-amount">${{hideAmount?'****':totalAssets}}</text>
+          <text class="ah-amount">${{hideAmount?'****':totalPoints}}</text>
           <image wx:if="{{readonly}}" src="/images/icon-link.png" style="width:32rpx;height:32rpx;margin-left:12rpx" mode="aspectFit"/>
         </view>
-        <text class="ah-pnl {{profitAmount>=0?'text-up':'text-down'}}">
-          {{profitAmount>=0?'+':''}}${{hideAmount?'****':profitAmount}}
+        <text class="ah-pnl {{profitPoints>=0?'text-up':'text-down'}}">
+          {{profitPoints>=0?'+':''}}${{hideAmount?'****':profitPoints}}
           ({{profitRate>=0?'+':''}}{{profitRate}}%)
         </text>
       </view>
@@ -76,12 +76,6 @@
           <text class="csi-rate {{totalRate>=0?'text-up':'text-down'}}">{{totalRate>=0?'+':''}}{{totalRate}}%</text>
           <text class="csi-label text-muted">总数据走势</text>
         </view>
-        <view class="chart-range-tabs">
-          <text class="crt {{activeRange==='7d'?'crt-on':''}}"  bindtap="switchRange" data-r="7d">7天</text>
-          <text class="crt {{activeRange==='30d'?'crt-on':''}}" bindtap="switchRange" data-r="30d">30天</text>
-          <text class="crt {{activeRange==='90d'?'crt-on':''}}" bindtap="switchRange" data-r="90d">90天</text>
-          <text class="crt {{activeRange==='1y'?'crt-on':''}}"  bindtap="switchRange" data-r="1y">1年</text>
-        </view>
       </view>
       <!-- 图表统计小格 -->
       <view class="chart-stats-row" wx:if="{{chartSummary}}">
@@ -123,7 +117,7 @@
 
       <!-- 列表 -->
       <view class="ud-pos-list">
-        <view class="ud-pos-item {{item.side==='SHORT'?'short':item.side==='LONG'?'long':''}}" wx:for="{{filteredHoldings}}" wx:key="symbol">
+        <view class="ud-pos-item {{item.side==='SHORT'?'short':item.side==='LONG'?'long':''}}" wx:for="{{filteredHoldings}}" wx:key="index">
           <view class="ud-pos-top">
             <view class="ud-pos-left">
               <image class="ud-pos-icon" src="/images/coins/{{item.symbolLower}}.svg" mode="aspectFit" binderror="onImgErr" data-idx="{{index}}"/>

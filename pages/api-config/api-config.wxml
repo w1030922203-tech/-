@@ -1,24 +1,26 @@
 <!-- api-config.wxml -->
 <view class="page-container api-page">
 
-  <!-- 未通过审核 -->
-  <view wx:if="{{userStatus !== 'approved'}}" class="not-approved">
-    <view class="na-card {{userStatus === 'pending' ? 'pending' : 'rejected'}}">
-      <text class="na-emoji">{{userStatus === 'pending' ? '⏳' : userStatus === 'rejected' ? '❌' : '🔐'}}</text>
-      <text class="na-title">
-        {{userStatus === 'pending' ? '审核中' : userStatus === 'rejected' ? '审核未通过' : '请先登录'}}
-      </text>
-      <text class="na-desc">
-        {{userStatus === 'pending' ? '账号审核通过后即可配置 API 开始参赛' : userStatus === 'rejected' ? '请前往"我的"页面重新申请' : '请先完成注册'}}
-      </text>
+  <!-- 审核提示（仅拒绝状态显示） -->
+  <view wx:if="{{userStatus === 'rejected'}}" class="not-approved">
+    <view class="na-card rejected">
+      <text class="na-emoji">❌</text>
+      <text class="na-title">审核未通过</text>
+      <text class="na-desc">请前往"我的"页面重新申请</text>
       <button class="btn-primary" style="margin-top:24rpx;width:320rpx" bindtap="goRegister">
-        {{userStatus === 'rejected' ? '重新申请' : '去注册'}}
+        重新申请
       </button>
     </view>
   </view>
 
-  <!-- 已审核 - 展示配置表单 -->
+  <!-- 审核中提示 + API配置 -->
   <view wx:else>
+
+    <!-- 审核中提示 -->
+    <view wx:if="{{userStatus === 'pending'}}" class="pending-tip">
+      <text class="pt-icon">⏳</text>
+      <text class="pt-text">账号审核中，可先配置 API</text>
+    </view>
 
     <!-- 安全说明 -->
     <view class="security-bar">
@@ -27,20 +29,20 @@
       <text class="sb-link" bindtap="showApiGuide">说明 ›</text>
     </view>
 
-    <!-- 各交易所配置卡 -->
-    <view class="exchange-card card" wx:for="{{exchanges}}" wx:key="id">
+    <!-- 各平台配置卡 -->
+    <view class="exchange-card card" wx:for="{{platforms}}" wx:key="id">
 
-      <!-- 卡头 -->
-      <view class="ec-header">
+      <!-- 卡头 - 点击展开/收起 -->
+      <view class="ec-header" bindtap="togglePlatform" data-id="{{item.id}}">
         <image class="ec-icon" src="{{item.icon}}" mode="aspectFit"/>
         <text class="ec-name">{{item.name}}</text>
         <view class="badge badge-green" wx:if="{{item.connected}}">● 已连接</view>
         <view class="badge badge-gray"  wx:else>未配置</view>
-        <text class="ec-delete" wx:if="{{item.connected}}" bindtap="deleteApiKey" data-id="{{item.id}}">删除</text>
+        <text class="ec-arrow {{item.expanded ? 'expanded' : ''}}">›</text>
       </view>
 
-      <!-- 表单 -->
-      <view class="ec-form">
+      <!-- 表单 - 展开时显示 -->
+      <view class="ec-form" wx:if="{{item.expanded}}">
         <view class="input-wrap">
           <text class="input-label">API Key</text>
           <input class="input-field" placeholder="粘贴 API Key" value="{{item.apiKey}}"
@@ -56,20 +58,27 @@
           <input class="input-field" placeholder="如设置了Passphrase请填写"
             value="{{item.passphrase}}" data-id="{{item.id}}" data-field="passphrase" bindinput="onInput"/>
         </view>
+
+        <!-- 按钮 -->
+        <view class="ec-actions">
+          <button class="ec-btn btn-secondary" bindtap="testConnection" data-id="{{item.id}}"
+            loading="{{testing[item.id]}}" disabled="{{!item.apiKey || !item.secretKey || testing[item.id]}}">
+            测试连接
+          </button>
+          <button class="ec-btn btn-primary" bindtap="saveApiKey" data-id="{{item.id}}"
+            disabled="{{!item.apiKey || !item.secretKey}}">
+            {{item.connected ? '更新' : '保存'}}
+          </button>
+        </view>
+        
+        <text class="ec-delete-text" wx:if="{{item.connected}}" bindtap="deleteApiKey" data-id="{{item.id}}">删除配置</text>
       </view>
 
-      <!-- 按钮 -->
-      <view class="ec-actions">
-        <button class="ec-btn btn-secondary" bindtap="testConnection" data-id="{{item.id}}"
-          loading="{{testing[item.id]}}" disabled="{{!item.apiKey || !item.secretKey || testing[item.id]}}">
-          测试连接
-        </button>
-        <button class="ec-btn btn-primary" bindtap="saveApiKey" data-id="{{item.id}}"
-          disabled="{{!item.apiKey || !item.secretKey}}">
-          {{item.connected ? '更新' : '保存'}}
-        </button>
-      </view>
+    </view>
 
+    <!-- 底部提示 -->
+    <view class="api-bottom-tip">
+      <text class="abt-text">💡 注册后找到更多-找到API-生成只读API-填入API即可统计数据</text>
     </view>
 
   </view>

@@ -2,6 +2,23 @@ import * as echarts from '../../components/ec-canvas/echarts';
 
 const app = getApp();
 
+const PLATFORM_NAMES = {
+  'b': 'bian',
+  'o': 'ouyi',
+  'h': 'huobi',
+  'g': 'gate',
+  'ex_a': 'bian',
+  'ex_b': 'ouyi',
+  'ex_c': 'huobi',
+  'ex_d': 'gate',
+  'binance': 'bian',
+  'okx': 'ouyi',
+  'huobi': 'huobi',
+  'gate': 'gate'
+};
+
+const getPlatformName = (platform) => PLATFORM_NAMES[platform] || platform || '平台A';
+
 // 辅助函数：将 Hex 颜色转为带有透明度的 Rgba 颜色
 function hexToRgba(hex, alpha) {
   const r = parseInt(hex.slice(1, 3), 16);
@@ -16,14 +33,13 @@ Page({
     privacyLevel: 'public', canViewAssets: true,
     // 资产
     assetsLoading: false,
-    totalAssets: '0', profitAmount: '0', profitRate: '0',
+    totalPoints: '0', profitPoints: '0', profitRate: '0',
     monthRate: '0', yearRate: '0', totalRate: '0',
     holdings: [], filteredHoldings: [],
     contractHoldings: [], contractBalance: 0,
     spotHoldings: [], exchanges: [],
     // 图表
     chartData: [], chartSummary: null,
-    activeRange: '30d', hoverPoint: null,
     // ECharts 延迟加载配置
     ec: {
       lazyLoad: true
@@ -37,44 +53,48 @@ Page({
   onLoad(o) {
     this.chartInstance = null;
     this.setData({ userId: o.userId, rankingTab: o.tab || 'month' });
+    const token = wx.getStorageSync('token');
+    if (!token) {
+      wx.showModal({
+        title: '提示',
+        content: '请先注册才能查看用户详情数据',
+        confirmText: '去注册',
+        cancelText: '返回',
+        success: (res) => {
+          if (res.confirm) {
+            wx.navigateTo({ url: '/pages/register/register' });
+          } else {
+            wx.navigateBack({ delta: 1 });
+          }
+        }
+      });
+      return;
+    }
     this.loadUser();
   },
 
   async loadUser() {
     try {
+      console.log('[UserDetail] loadUser 开始, userId:', this.data.userId);
       const infoRes = await app.request({ url: `/user/public/${this.data.userId}` });
+      console.log('[UserDetail] infoRes:', infoRes);
       const canView = (infoRes.user?.privacyLevel || 'public') !== 'private';
       
-      // 从全局实时数据获取排名（所有页面共享）
-      const realtimeData = await getApp().getRealtimeData();
-      let rankInfo = { monthRank: 0, rate: 0, totalAssets: 0, monthDays: 0 };
-      if (realtimeData && realtimeData.success && realtimeData.rankings) {
-        // 根据榜单类型获取不同的排名
-        const tab = this.data.rankingTab;
-        let rankingKey;
-        
-        if (tab === 'year') {
-          rankingKey = 'yearRankings';
-        } else if (tab === 'total') {
-          rankingKey = 'totalRankings';
-        } else { // month
-          rankingKey = 'monthRankings';
-        }
-        
-        // 在排行榜数据中查找该用户
-        const userRanking = realtimeData.rankings[rankingKey]?.find(r => r.userId === this.data.userId);
-        if (userRanking) {
-          rankInfo = {
-            monthRank: userRanking.rank || 0,
-            rate: userRanking.rate,
-            totalAssets: userRanking.totalAssets,
-            monthDays: userRanking.days || 0
-          };
-        }
+      const rankRes = await app.request({ url: `/ranking/user/${this.data.userId}` });
+      console.log('[UserDetail] rankRes:', rankRes);
+      let rankInfo = { monthRank: 0, rate: 0, totalPoints: 0, monthDays: 0 };
+      if (rankRes && rankRes.success) {
+        rankInfo = {
+          monthRank: rankRes.monthRank || 0,
+          rate: rankRes.totalRate || 0,
+          totalPoints: rankRes.totalPoints || 0,
+          monthDays: rankRes.monthDays || 0
+        };
       }
       
       this.setData({
         userInfo:      infoRes.user,
+        platformName:  getPlatformName(infoRes.user?.platform),
         isFollowing:   infoRes.isFollowing || false,
         privacyLevel:  infoRes.user?.privacyLevel || 'public',
         canViewAssets: canView,
@@ -90,46 +110,60 @@ Page({
   async loadAssets() {
     this.setData({ assetsLoading: true });
     try {
-      // 使用全局实时数据（所有页面共享）
-      const rt = await getApp().getRealtimeData();
+      const res = await app.request({ url: `/ranking/user/${this.data.userId}` });
+      console.log('[UserDetail] loadAssets res:', res);
       
-      if (rt && rt.success) {
-        const raw = rt.holdings || [];
-        const contractH = raw.filter(h => h.account === 'futures' || h.account === 'contract');
-        const spotH     = raw.filter(h => !h.account || h.account === 'spot' || h.account === 'earn');
-
-        // 合约权益余额（空仓时）
-        const balanceEntry = contractH.find(h => h.side === 'NONE');
-        const contractBalance = balanceEntry ? parseFloat(balanceEntry.valueUSDT || 0).toFixed(2) : 0;
-        // 过滤掉 USDT 和 side 为 NONE 的持仓，只显示真正的合约开仓
-        const realContractH = contractH.filter(h => h.side !== 'NONE' && h.symbol !== 'USDT');
+      if (res && res.success) {
+        const raw = res.holdings || [];
         
-        this.setData({
-          totalAssets:      parseFloat(rt.totalAssets  || 0).toFixed(2),
-          profitAmount:     parseFloat(rt.profitAmount || 0).toFixed(2),
-          profitRate:       parseFloat(rt.profitRate   || 0).toFixed(2),
-          monthRate:        parseFloat(rt.monthRate    || 0).toFixed(2),
-          yearRate:         parseFloat(rt.yearRate     || 0).toFixed(2),
-          totalRate:        parseFloat(rt.totalRate    || 0).toFixed(2),
-          holdings:         raw,
-          contractHoldings: realContractH.map(h => ({ 
-            ...h, 
-            symbolName: h.symbol.replace('USDT', ''),
-            symbolLower: (h.symbol || 'default').toLowerCase().replace('usdt', '') || 'default',
-            pnlRate: parseFloat(h.roe || h.pnlRate || 0).toFixed(2),
-            pnlAmt: parseFloat(h.unrealizedProfit || h.pnlAmt || h.pnlAmount || 0).toFixed(2),
-            entryPrice: parseFloat(h.entryPrice || 0).toFixed(2),
-            markPrice: parseFloat(h.markPrice || 0).toFixed(2),
-            notionalValue: parseFloat(h.notionalValue || h.valueUSDT || 0).toFixed(2),
-            leverage: h.leverage || '1',
-            accountLabel: h.account === 'spot' ? '现货' : h.account === 'earn' ? '理财' : ''
-          })),
-          contractBalance,
-          spotHoldings:     spotH.map(h => ({ ...h, symbolName: h.symbol.replace('USDT', ''), symbolLower: (h.symbol || 'default').toLowerCase().replace('usdt', '') || 'default' }))
+        const filteredRaw = raw.filter(h => {
+          if (h.symbol === 'USDT') return false;
+          if (h.account === 'futures' && h.symbol === 'USDT' && (h.side === 'BALANCE' || h.side === 'NONE')) return false;
+          return true;
         });
         
-        // 使用实时数据渲染图表
-        this._updateChart(rt);
+        const mapHolding = h => ({
+          ...h,
+          symbolName: (h.symbol || 'default').replace('USDT', ''),
+          symbolLower: (h.symbol || 'default').toLowerCase().replace('usdt', '') || 'default',
+          pnlRate: parseFloat(h.roe || h.pnlRate || 0).toFixed(2),
+          pnlAmt: parseFloat(h.unrealizedProfit || h.pnlAmt || h.pnlAmount || 0).toFixed(2),
+          accountLabel: h.account === 'futures' ? '合约' : h.account === 'earn' ? '理财' : '现货',
+          side: h.side || (h.account === 'futures' || h.account === 'contract' ? 'LONG' : ''),
+          entryPrice: h.entryPrice ? parseFloat(h.entryPrice).toFixed(4) : '-',
+          markPrice: h.markPrice ? parseFloat(h.markPrice).toFixed(4) : '-',
+          leverage: h.leverage || 1,
+          amount: h.amount ? parseFloat(h.amount).toFixed(6) : '0',
+          value: h.value || 0
+        });
+        
+        const mapped = filteredRaw.map(mapHolding);
+        const contractH = mapped.filter(h => h.account === 'futures' || h.account === 'contract');
+        
+        this.setData({
+          totalPoints:      parseFloat(res.totalAssets || 0).toFixed(2),
+          profitPoints:     parseFloat(res.profitAmount || 0).toFixed(2),
+          profitPointsNum:  parseFloat(res.profitAmount || 0),
+          monthRate:        parseFloat(res.monthRate || 0).toFixed(2),
+          monthRateNum:     parseFloat(res.monthRate || 0),
+          yearRate:         parseFloat(res.yearRate || 0).toFixed(2),
+          yearRateNum:      parseFloat(res.yearRate || 0),
+          totalRate:        parseFloat(res.totalRate || 0).toFixed(2),
+          totalRateNum:     parseFloat(res.totalRate || 0),
+          monthDays:        res.monthDays || 0,
+          yearDays:         res.yearDays || 0,
+          totalDays:        res.totalDays || 0,
+          holdings:         mapped,
+          filteredHoldings: mapped,
+          contractHoldings: contractH
+        });
+        
+        const chartData = this._convertSnapshotsToChartData(res.snapshots);
+        if (chartData.length > 0) {
+          this.processChart(chartData, res.totalRate);
+        } else {
+          this._updateChart({ totalRate: res.totalRate, totalPoints: res.totalAssets });
+        }
       }
     } catch (e) {
       console.error('[UserDetail] loadAssets:', e);
@@ -139,28 +173,17 @@ Page({
   },
   
   // 将快照数据转换为图表数据（与"我的资产"页面一致）
-  _convertSnapshotsToChartData(snapshots, range) {
+  _convertSnapshotsToChartData(snapshots) {
     if (!snapshots || !snapshots.length) return [];
     
-    // 根据时间范围筛选数据
-    const now = new Date();
-    let days = 30; // 默认30天
-    if (range === '7d') days = 7;
-    else if (range === '90d') days = 90;
-    else if (range === '1y') days = 365;
-    
-    const cutoff = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
-    
-    // 筛选并排序数据
     const filtered = snapshots
-      .filter(s => new Date(s.date) >= cutoff)
+      .filter(s => s.date && s.date !== 'INITIAL')
       .sort((a, b) => new Date(a.date) - new Date(b.date));
     
-    // 转换为图表格式
     return filtered.map(s => ({
       date: s.date,
-      label: s.date.slice(5), // MM-DD
-      rate: s.cumRate || 0
+      label: s.date.slice(5),
+      rate: parseFloat(s.cumRate || 0).toFixed(2)
     }));
   },
 
@@ -187,11 +210,11 @@ Page({
     const chartData = [
       {
         date: fullDateStr, label: yesterdayStr,
-        assets: parseFloat(rt.totalAssets || 0).toFixed(2), rate: 0 
+        assets: parseFloat(rt.totalPoints || 0).toFixed(2), rate: 0 
       },
       {
         date: fullDateStr, label: todayStr,
-        assets: parseFloat(rt.totalAssets || 0).toFixed(2), rate: currentRate
+        assets: parseFloat(rt.totalPoints || 0).toFixed(2), rate: currentRate
       }
     ];
     console.log('[UserDetail] 图表数据:', chartData);
@@ -207,9 +230,9 @@ Page({
     }
     const rates = data.map(d => {
       const val = parseFloat(d.rate);
-      return isNaN(val) ? 0 : val; // 增加容错，防止 NaN 搞崩 Echarts
+      return isNaN(val) ? 0 : val;
     });
-    const rate = totalRate !== undefined ? totalRate : parseFloat(this.data.totalRate || 0);
+    const rate = totalRate !== undefined ? parseFloat(totalRate) : parseFloat(this.data.totalRate || 0);
     const summary = {
       change:  (+rate).toFixed(2),
       maxRate: Math.max(...rates).toFixed(2),
@@ -283,7 +306,7 @@ Page({
         borderColor: 'rgba(255,255,255,0.1)',
         textStyle: { color: '#fff', fontSize: 13 },
         formatter: function (params) {
-          const val = params[0].value;
+          const val = parseFloat(params[0].value).toFixed(2);
           const prefix = val >= 0 ? '+' : '';
           const color = val >= 0 ? '#10b981' : '#ef4444';
           return `${params[0].name}\n收益率：${prefix}${val}%`;
@@ -332,17 +355,6 @@ Page({
     };
   },
 
-  async switchRange(e) {
-    const r = e.currentTarget.dataset.r;
-    this.setData({ activeRange: r, hoverPoint: null });
-    
-    // 重新生成图表（使用实时数据）
-    const rt = getApp().globalData.realtimeData;
-    if (rt && rt.success) {
-      this._updateChart(rt);
-    }
-  },
-
   // 评论
   async loadComments() {
     try {
@@ -389,5 +401,9 @@ Page({
       holdings[idx].symbolLower = 'default';
       this.setData({ contractHoldings: holdings });
     }
+  },
+
+  onAvatarError() {
+    this.setData({ 'userInfo.avatar': '/images/default-avatar.png' });
   }
 });

@@ -6,7 +6,7 @@ Page({
     isAdmin: false,
     adminPassword: '',
     loading: false,
-    activeTab: 'pending',   // pending / all / earnings / activity
+    activeTab: 'pending',   // pending / all / earnings / network / activity
 
     users: [],
     pendingUsers: [],
@@ -15,6 +15,11 @@ Page({
     // 收益管理
     earningsUsers: [],
     editEarnings: null,    // { userId, nickname, currentEarnings, newAmount }
+    editAssets: null,      // { userId, nickname, currentAssets, newAmount }
+
+    // 代理网络
+    networkData: [],
+    networkStats: { totalUsers: 0, rootUsers: 0 },
 
     // 活动管理
     activityTab: 'daily',  // daily / weekly
@@ -87,7 +92,7 @@ Page({
       this.setData({
         allUsers: users,
         pendingUsers: users.filter(u => u.status === 'pending'),
-        earningsUsers: users.filter(u => u.status === 'approved'),
+        earningsUsers: users,  // 显示所有用户
         stats: statsRes
       });
     } catch (e) {
@@ -125,6 +130,129 @@ Page({
     this.setData({ activeTab: tab });
     if (tab === 'activity') {
       this.loadActivityData();
+    } else if (tab === 'network') {
+      this.loadNetworkData();
+    } else if (tab === 'withdraw') {
+      this.loadWithdrawData();
+    }
+  },
+
+  // 加载积分兑换数据
+  async loadWithdrawData() {
+    try {
+      const res = await this.adminRequest('/admin/withdrawals?status=pending');
+      this.setData({ withdrawals: res || [] });
+    } catch (e) {
+      console.error('[Withdraw] load error:', e);
+      wx.showToast({ title: '加载失败', icon: 'none' });
+    }
+  },
+
+  // 审核积分兑换
+  async reviewWithdrawal(e) {
+    const id = e.currentTarget.dataset.id;
+    const action = e.currentTarget.dataset.action;
+    
+    const confirm = await new Promise(resolve =>
+      wx.showModal({
+        title: '确认审核',
+        content: action === 'approve' ? '确定通过该兑换申请吗？' : '确定拒绝该兑换申请吗？',
+        confirmText: '确认',
+        confirmColor: action === 'approve' ? '#10b981' : '#ef4444',
+        success: resolve
+      })
+    );
+    
+    if (!confirm.confirm) return;
+    
+    try {
+      await this.adminRequest('/admin/withdrawal-review', 'POST', { 
+        id, 
+        action,
+        rejectReason: action === 'reject' ? '审核未通过' : ''
+      });
+      wx.showToast({ title: '已处理', icon: 'success' });
+      this.loadWithdrawData();
+    } catch (e) {
+      wx.showToast({ title: '操作失败', icon: 'none' });
+    }
+  },
+
+  // 加载代理网络数据
+  async loadNetworkData() {
+    try {
+      const res = await this.adminRequest('/admin/network');
+      if (res.success) {
+        // 添加 expanded 属性
+        const networkData = res.network.map(item => ({
+          ...item,
+          expanded: false
+        }));
+        this.setData({
+          networkData,
+          networkStats: {
+            totalUsers: res.totalUsers,
+            rootUsers: res.rootUsers
+          }
+        });
+      }
+    } catch (e) {
+      console.error('[Network] load error:', e);
+      wx.showToast({ title: '加载失败', icon: 'none' });
+    }
+  },
+
+  // 展开/收起代理详情
+  toggleNetwork(e) {
+    const openid = e.currentTarget.dataset.openid;
+    const networkData = this.data.networkData.map(item => {
+      if (item.openid === openid) {
+        return { ...item, expanded: !item.expanded };
+      }
+      return item;
+    });
+    this.setData({ networkData });
+  },
+
+  // 从代理网络页面打开收益编辑
+  openEarningsEditNetwork(e) {
+    const user = e.currentTarget.dataset.user;
+    this.setData({
+      editEarnings: {
+        userId: user.openid,
+        nickname: user.nickname,
+        currentEarnings: user.earnings || 0,
+        newAmount: ''
+      }
+    });
+  },
+
+  // 清除代理关系
+  async clearNetwork(e) {
+    const openid = e.currentTarget.dataset.openid;
+    const user = this.data.networkData.find(u => u.openid === openid);
+    
+    const confirm = await new Promise(resolve =>
+      wx.showModal({
+        title: '确认清除代理关系',
+        content: `确定要清除 ${user.nickname} 的代理关系吗？\n这将解除其与所有下级的邀请关系。`,
+        confirmText: '确认清除',
+        confirmColor: '#e74c3c',
+        success: resolve
+      })
+    );
+    if (!confirm.confirm) return;
+
+    try {
+      const res = await this.adminRequest('/admin/clear-network', 'POST', { userId: openid });
+      if (res.success) {
+        wx.showToast({ title: '已清除', icon: 'success' });
+        this.loadNetworkData();
+      } else {
+        wx.showToast({ title: res.message || '操作失败', icon: 'none' });
+      }
+    } catch (e) {
+      wx.showToast({ title: '操作失败', icon: 'none' });
     }
   },
 
@@ -273,7 +401,7 @@ Page({
     );
     if (!confirm.confirm) return;
     try {
-      await this.adminRequest('/admin/earnings', 'POST', { userId, amount });
+      await this.adminRequest('/admin/update-earnings', 'POST', { userId, newAmount: amount });
       wx.showToast({ title: '已更新', icon: 'success' });
       this.setData({ editEarnings: null });
       this.loadAll();
@@ -282,11 +410,107 @@ Page({
     }
   },
 
+  // 打开修改总资产弹窗
+  openAssetsEdit(e) {
+    const user = e.currentTarget.dataset.user;
+    this.setData({
+      editAssets: {
+        userId: user.openid,
+        nickname: user.nickname,
+        currentAssets: user.totalPoints || 0,
+        newAmount: ''
+      }
+    });
+  },
+
+  onAssetsInput(e) {
+    this.setData({ 'editAssets.newAmount': e.detail.value });
+  },
+
+  async saveAssets() {
+    const { userId, newAmount, nickname } = this.data.editAssets;
+    const amount = parseFloat(newAmount);
+    if (isNaN(amount)) {
+      wx.showToast({ title: '请输入有效金额', icon: 'none' });
+      return;
+    }
+    const confirm = await new Promise(resolve =>
+      wx.showModal({
+        title: '确认修改资产',
+        content: `将 ${nickname} 的总资产设置为 $${amount}`,
+        success: resolve
+      })
+    );
+    if (!confirm.confirm) return;
+    try {
+      await this.adminRequest('/admin/update-assets', 'POST', { userId, newAssets: amount });
+      wx.showToast({ title: '已更新', icon: 'success' });
+      this.setData({ editAssets: null });
+      this.loadAll();
+    } catch (e) {
+      wx.showToast({ title: '操作失败', icon: 'none' });
+    }
+  },
+
+  cancelAssetsEdit() {
+    this.setData({ editAssets: null });
+  },
+
   cancelEarningsEdit() {
     this.setData({ editEarnings: null });
   },
 
   onRefresh() {
     this.loadAll();
+  },
+
+  async deleteUser(e) {
+    const userId = e.currentTarget.dataset.userid;
+    const nickname = e.currentTarget.dataset.nickname;
+    
+    const confirm = await new Promise(resolve =>
+      wx.showModal({
+        title: '确认删除',
+        content: `确定要删除用户 "${nickname}" 吗？\n此操作不可恢复！`,
+        confirmText: '删除',
+        confirmColor: '#e74c3c',
+        success: resolve
+      })
+    );
+    
+    if (!confirm.confirm) return;
+    
+    try {
+      await this.adminRequest('/admin/delete-user', 'POST', { userId });
+      wx.showToast({ title: '已删除', icon: 'success' });
+      this.loadAll();
+    } catch (e) {
+      wx.showToast({ title: '删除失败', icon: 'none' });
+    }
+  },
+
+  async cancelParticipant(e) {
+    const userId = e.currentTarget.dataset.userid;
+    const type = e.currentTarget.dataset.type;
+    
+    const confirm = await new Promise(resolve =>
+      wx.showModal({
+        title: '取消参与',
+        content: `确定要取消该用户的${type === 'daily' ? '天天有奖' : '周周有奖'}参与资格吗？`,
+        confirmText: '确认取消',
+        confirmColor: '#e74c3c',
+        success: resolve
+      })
+    );
+    
+    if (!confirm.confirm) return;
+    
+    try {
+      await this.adminRequest('/activity/cancel-participant', 'POST', { userId, type });
+      wx.showToast({ title: '已取消', icon: 'success' });
+      this.loadActivityData();
+    } catch (e) {
+      wx.showToast({ title: '操作失败', icon: 'none' });
+    }
   }
 });

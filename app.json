@@ -10,7 +10,6 @@
     "pages/notifications/notifications",
     "pages/admin/admin",
     "pages/partner/partner",
-    "pages/withdraw/withdraw",
     "pages/edit-profile/edit-profile",
     "pages/user-detail/user-detail"
   ],

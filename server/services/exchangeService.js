@@ -1,24 +1,184 @@
+require('dotenv').config();
 const axios = require('axios');
 const crypto = require('crypto');
+const https = require('https');
+const { HttpsProxyAgent } = require('https-proxy-agent');
 
-// 创建 axios 实例 - 让系统处理网络连接（VPN全局模式）
-const createAxios = () => {
-  return axios.create({
-    timeout: 30000,
-    // 不设置自定义agent，让Node.js使用系统默认网络连接
-    // VPN全局模式下，系统会自动路由流量
-  });
+const EXCHANGE_MAP = {
+  'binance': 'b',
+  'okx': 'o',
+  'huobi': 'h',
+  'gate': 'g'
 };
 
-// 获取币安服务器时间（用于校准本地时间）
+const getPublicExchangeId = (exchange) => EXCHANGE_MAP[exchange] || exchange;
+
+const getProxyUrl = () => process.env.HTTPS_PROXY || process.env.HTTP_PROXY || '';
+const getBinanceBase = () => process.env.WORKER_PROXY || 'https://api.binance.com';
+const getBinanceFapiBase = () => process.env.WORKER_PROXY || 'https://fapi.binance.com';
+
+console.log('[ExchangeService] 初始化代理:', getProxyUrl() || '无');
+console.log('[ExchangeService] Binance API:', getBinanceBase());
+
+// 请求队列 - 解决SSH隧道单连接问题
+class RequestQueue {
+  constructor() {
+    this.queue = [];
+    this.processing = false;
+    this.concurrency = 1;
+    this.activeCount = 0;
+  }
+  
+  async add(fn, name = 'request') {
+    return new Promise((resolve, reject) => {
+      this.queue.push({ fn, name, resolve, reject });
+      this.process();
+    });
+  }
+  
+  async process() {
+    if (this.processing || this.activeCount >= this.concurrency) return;
+    if (this.queue.length === 0) return;
+    
+    this.processing = true;
+    
+    while (this.queue.length > 0 && this.activeCount < this.concurrency) {
+      const { fn, name, resolve, reject } = this.queue.shift();
+      this.activeCount++;
+      
+      (async () => {
+        try {
+          const result = await fn();
+          resolve(result);
+        } catch (e) {
+          reject(e);
+        } finally {
+          this.activeCount--;
+          if (this.queue.length > 0) {
+            setTimeout(() => this.process(), 100);
+          }
+        }
+      })();
+    }
+    
+    this.processing = false;
+  }
+}
+
+const requestQueue = new RequestQueue();
+
+let globalProxyAgent = null;
+let lastProxyCheck = 0;
+
+function getProxyAgent() {
+  const proxyUrl = getProxyUrl();
+  const now = Date.now();
+  
+  if (!proxyUrl) return null;
+  
+  if (!globalProxyAgent || (now - lastProxyCheck) > 60000) {
+    try {
+      globalProxyAgent = new HttpsProxyAgent(proxyUrl, { 
+        timeout: 60000,
+        keepAlive: true
+      });
+      lastProxyCheck = now;
+      console.log('[Proxy] 创建新代理连接:', proxyUrl);
+    } catch (e) {
+      console.error('[Proxy] 创建代理失败:', e.message);
+      return null;
+    }
+  }
+  return globalProxyAgent;
+}
+
+const createAxios = () => {
+  const proxyAgent = getProxyAgent();
+  const config = {
+    timeout: 90000,
+    httpsAgent: proxyAgent || new https.Agent({ 
+      rejectUnauthorized: false, 
+      keepAlive: true,
+      timeout: 90000
+    }),
+    proxy: false
+  };
+  return axios.create(config);
+};
+
+async function retryRequest(fn, maxRetries = 3, delay = 2000) {
+  for (let i = 0; i < maxRetries; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (i === maxRetries - 1) throw e;
+      console.log(`[Retry] 第${i + 1}次失败，${delay}ms后重试:`, e.message);
+      await new Promise(r => setTimeout(r, delay));
+      delay *= 1.5;
+    }
+  }
+}
+
+let proxyAvailable = true;
+async function checkProxy() {
+  const proxyUrl = getProxyUrl();
+  if (!proxyUrl) return true;
+  
+  try {
+    const config = {
+      timeout: 5000,
+      httpsAgent: new HttpsProxyAgent(proxyUrl, { timeout: 3000 }),
+      proxy: false
+    };
+    await axios.get('https://api.binance.com/api/v3/time', config);
+    proxyAvailable = true;
+    return true;
+  } catch (e) {
+    console.error('[Proxy] 代理不可用:', e.message);
+    proxyAvailable = false;
+    return false;
+  }
+}
+
 let serverTimeOffset = 0;
 async function syncBinanceTime() {
+  const proxyUrl = getProxyUrl();
+  const binanceBase = getBinanceBase();
+  
+  if (proxyUrl) {
+    try {
+      const result = await retryRequest(async () => {
+        const config = {
+          timeout: 30000,
+          httpsAgent: new HttpsProxyAgent(proxyUrl, { timeout: 30000 }),
+          proxy: false
+        };
+        const res = await axios.get(`${binanceBase}/api/v3/time`, config);
+        return res.data;
+      }, 3, 1000);
+      
+      const serverTime = result.serverTime;
+      const localTime = Date.now();
+      serverTimeOffset = serverTime - localTime;
+      proxyAvailable = true;
+      console.log('[Binance] 时间校准(代理): 偏移', serverTimeOffset, 'ms');
+      return;
+    } catch (e) {
+      console.error('[Binance] 代理连接失败:', e.message);
+      proxyAvailable = false;
+    }
+  }
+  
   try {
-    const res = await axios.get('https://api.binance.com/api/v3/time', { timeout: 5000 });
+    const config = {
+      timeout: 15000,
+      httpsAgent: new https.Agent({ rejectUnauthorized: false })
+    };
+    const res = await axios.get('https://api.binance.com/api/v3/time', config);
     const serverTime = res.data.serverTime;
     const localTime = Date.now();
     serverTimeOffset = serverTime - localTime;
-    console.log('[Binance] 时间校准: 偏移', serverTimeOffset, 'ms');
+    console.log('[Binance] 时间校准(直连): 偏移', serverTimeOffset, 'ms');
   } catch (e) {
     console.error('[Binance] 时间校准失败:', e.message);
   }
@@ -31,14 +191,14 @@ function getTimestamp() {
 
 class ExchangeService {
 
-  // 统一入口：获取各交易所余额
+  // 统一入口：获取各平台余额
   async getBalances(exchange, apiKey, secretKey, passphrase = '') {
     switch (exchange) {
       case 'binance': return this.getBinanceBalances(apiKey, secretKey);
       case 'okx':     return this.getOKXBalances(apiKey, secretKey, passphrase);
       case 'huobi':   return this.getHuobiBalances(apiKey, secretKey);
       case 'gate':    return this.getGateBalances(apiKey, secretKey);
-      default: throw new Error(`不支持的交易所: ${exchange}`);
+      default: throw new Error(`不支持的平台: ${exchange}`);
     }
   }
 
@@ -54,55 +214,53 @@ class ExchangeService {
 
   // ===== 币安 =====
   async getBinanceBalances(apiKey, secretKey) {
-    const result = [];
-    const client = createAxios();
-    
-    // 先获取价格（带缓存）
-    let priceMap = {};
-    try {
-      priceMap = await this._getBinancePrices(client);
-    } catch (e) {
-      console.error('[Binance] 获取价格失败:', e.message);
-      // 如果价格获取失败，使用空价格表继续
-    }
-
-    // 并行获取现货、理财、合约数据
-    const [spotData, earnData, futuresData] = await Promise.all([
-      this._getBinanceSpot(client, apiKey, secretKey, priceMap).catch(e => {
-        console.error('[Binance] 现货获取失败:', e.message);
-        if (e.response) {
-          console.error('[Binance] 错误详情:', e.response.status, e.response.data);
-        }
-        return [];
-      }),
-      this._getBinanceEarn(client, apiKey, secretKey, priceMap).catch(e => {
-        console.error('[Binance] 理财获取失败:', e.message);
-        if (e.response) {
-          console.error('[Binance] 错误详情:', e.response.status, e.response.data);
-        }
-        return [];
-      }),
-      this._getBinanceFutures(client, apiKey, secretKey).catch(e => {
-        console.error('[Binance] 合约获取失败:', e.message);
-        if (e.response) {
-          console.error('[Binance] 错误详情:', e.response.status, e.response.data);
-        }
-        return [];
-      })
-    ]);
-
-    result.push(...spotData, ...earnData, ...futuresData);
-
-    // 修正：合约账户只计算总权益条目，避免重复计算
-    const totalValue = result.reduce((sum, r) => {
-      // 合约账户：只计算 BALANCE 或 NONE 条目，不计算具体持仓条目
-      if (r.account === 'futures' && r.side !== 'BALANCE' && r.side !== 'NONE') {
-        return sum; // 跳过具体持仓条目
+    return requestQueue.add(async () => {
+      const result = [];
+      const client = createAxios();
+      
+      // 先获取价格（带缓存）
+      let priceMap = {};
+      try {
+        priceMap = await this._getBinancePrices(client);
+      } catch (e) {
+        console.error('[Binance] 获取价格失败:', e.message);
       }
-      return sum + r.valueUSDT;
-    }, 0);
-    console.log('[Binance] 所有账户总价值:', totalValue, 'USDT, 条目数:', result.length);
-    return result;
+
+      // 串行获取现货、合约数据（避免并发）
+      let spotData = [];
+      let futuresData = [];
+      
+      try {
+        spotData = await this._getBinanceSpot(client, apiKey, secretKey, priceMap);
+      } catch (e) {
+        console.error('[Binance] 现货获取失败:', e.message);
+      }
+      
+      try {
+        futuresData = await this._getBinanceFutures(client, apiKey, secretKey);
+      } catch (e) {
+        console.error('[Binance] 合约获取失败:', e.message);
+      }
+
+      result.push(...spotData, ...futuresData);
+
+      if (futuresData.totalUnrealizedProfit) {
+        result.totalUnrealizedProfit = futuresData.totalUnrealizedProfit;
+      }
+      
+      if (futuresData.totalRealizedPnl !== undefined) {
+        result.totalRealizedPnl = futuresData.totalRealizedPnl;
+      }
+
+      const totalValue = result.reduce((sum, r) => {
+        if (r.account === 'futures' && r.side !== 'BALANCE' && r.side !== 'NONE') {
+          return sum;
+        }
+        return sum + r.valueUSDT;
+      }, 0);
+      console.log('[Binance] 所有账户总价值:', totalValue, 'USDT, 条目数:', result.length);
+      return result;
+    }, 'getBinanceBalances');
   }
 
   // 获取币安现货
@@ -111,13 +269,14 @@ class ExchangeService {
     // 校准时间
     await syncBinanceTime();
     const timestamp = getTimestamp();
-    const query = `timestamp=${timestamp}`;
+    const recvWindow = 60000;
+    const query = `timestamp=${timestamp}&recvWindow=${recvWindow}`;
     const signature = crypto.createHmac('sha256', secretKey).update(query).digest('hex');
 
     console.log('[Binance] 正在请求现货账户...');
-    const res = await client.get('https://api.binance.com/api/v3/account', {
+    const res = await client.get(`${getBinanceBase()}/api/v3/account`, {
       headers: { 'X-MBX-APIKEY': apiKey },
-      params: { timestamp, signature }
+      params: { timestamp, recvWindow, signature }
     });
 
     let spotTotal = 0;
@@ -140,13 +299,14 @@ class ExchangeService {
   async _getBinanceEarn(client, apiKey, secretKey, priceMap) {
     const result = [];
     const timestamp = getTimestamp();
-    const query = `timestamp=${timestamp}`;
+    const recvWindow = 60000;
+    const query = `timestamp=${timestamp}&recvWindow=${recvWindow}`;
     const signature = crypto.createHmac('sha256', secretKey).update(query).digest('hex');
 
     console.log('[Binance] 正在请求理财账户...');
-    const res = await client.get('https://api.binance.com/sapi/v1/simple-earn/flexible/position', {
+    const res = await client.get(`${getBinanceBase()}/sapi/v1/simple-earn/flexible/position`, {
       headers: { 'X-MBX-APIKEY': apiKey },
-      params: { timestamp, signature }
+      params: { timestamp, recvWindow, signature }
     });
 
     let earnTotal = 0;
@@ -168,26 +328,40 @@ class ExchangeService {
   // 获取币安合约
   async _getBinanceFutures(client, apiKey, secretKey) {
     const result = [];
+    
+    // 先同步时间
+    await syncBinanceTime();
+    
     const timestamp = getTimestamp();
-    const query = `timestamp=${timestamp}`;
+    const recvWindow = 60000;
+    const query = `timestamp=${timestamp}&recvWindow=${recvWindow}`;
     const signature = crypto.createHmac('sha256', secretKey).update(query).digest('hex');
 
     console.log('[Binance] 正在请求合约账户...');
     
-    // 并行获取账户信息和仓位列表（使用同一时间戳）
-    const [accountRes, posRes] = await Promise.all([
-      client.get('https://fapi.binance.com/fapi/v2/account', {
+    // 串行获取账户信息和仓位列表（避免并发）
+    let accountRes, posRes;
+    
+    try {
+      accountRes = await client.get(`${getBinanceFapiBase()}/fapi/v2/account`, {
         headers: { 'X-MBX-APIKEY': apiKey },
-        params: { timestamp, signature }
-      }),
-      (async () => {
-        const sig2 = crypto.createHmac('sha256', secretKey).update(`timestamp=${timestamp}`).digest('hex');
-        return client.get('https://fapi.binance.com/fapi/v2/positionRisk', {
-          headers: { 'X-MBX-APIKEY': apiKey },
-          params: { timestamp, signature: sig2 }
-        });
-      })()
-    ]);
+        params: { timestamp, recvWindow, signature }
+      });
+    } catch (e) {
+      console.error('[Binance] 合约账户信息获取失败:', e.message);
+      return [];
+    }
+    
+    try {
+      const sig2 = crypto.createHmac('sha256', secretKey).update(`timestamp=${timestamp}&recvWindow=${recvWindow}`).digest('hex');
+      posRes = await client.get(`${getBinanceFapiBase()}/fapi/v2/positionRisk`, {
+        headers: { 'X-MBX-APIKEY': apiKey },
+        params: { timestamp, recvWindow, signature: sig2 }
+      });
+    } catch (e) {
+      console.error('[Binance] 合约仓位获取失败:', e.message);
+      posRes = { data: [] };
+    }
 
     const totalMarginBalance = parseFloat(accountRes.data.totalMarginBalance || 0);
     const totalUnrealizedProfit = parseFloat(accountRes.data.totalUnrealizedProfit || 0);
@@ -263,12 +437,33 @@ class ExchangeService {
       });
     }
 
-    console.log(`[Binance] 合约: ${positions.length}个仓位, 账户总权益=$${totalMarginBalance.toFixed(2)}`);
+    console.log(`[Binance] 合约: ${positions.length}个仓位, 账户总权益=$${totalMarginBalance.toFixed(2)}, 未实现盈亏=$${totalUnrealizedProfit.toFixed(2)}`);
+    // 在结果中添加总未实现盈亏信息（用于收益率计算验证）
+    result.totalUnrealizedProfit = totalUnrealizedProfit;
+    
+    // 获取累计已实现盈亏
+    try {
+      const incomeQuery = `timestamp=${timestamp}&recvWindow=${recvWindow}&incomeType=REALIZED_PNL`;
+      const incomeSignature = crypto.createHmac('sha256', secretKey).update(incomeQuery).digest('hex');
+      const incomeRes = await client.get(`${getBinanceFapiBase()}/fapi/v1/income`, {
+        headers: { 'X-MBX-APIKEY': apiKey },
+        params: { timestamp, recvWindow, incomeType: 'REALIZED_PNL', signature: incomeSignature }
+      });
+      let totalRealizedPnl = 0;
+      for (const item of incomeRes.data || []) {
+        totalRealizedPnl += parseFloat(item.income || 0);
+      }
+      result.totalRealizedPnl = totalRealizedPnl;
+      console.log(`[Binance] 累计已实现盈亏: $${totalRealizedPnl.toFixed(2)}`);
+    } catch (e) {
+      console.error('[Binance] 获取已实现盈亏失败:', e.message);
+    }
+    
     return result;
   }
 
   async _getBinancePrices(client) {
-    const res = await client.get('https://api.binance.com/api/v3/ticker/price');
+    const res = await client.get(`${getBinanceBase()}/api/v3/ticker/price`);
     const map = { USDT: 1, BUSD: 1, USDC: 1 };
     for (const item of res.data) {
       if (item.symbol.endsWith('USDT')) {
@@ -494,46 +689,63 @@ class ExchangeService {
     const client = createAxios();
     let net = 0;
     const startTime = since || (Date.now() - 90 * 24 * 3600 * 1000);
-    const timestamp = getTimestamp();
 
-    // 合约账户转入转出
-    try {
-      const query = `incomeType=TRANSFER&startTime=${startTime}&limit=1000&timestamp=${timestamp}`;
-      const signature = crypto.createHmac('sha256', secretKey).update(query).digest('hex');
-      const res = await client.get('https://fapi.binance.com/fapi/v1/income', {
-        headers: { 'X-MBX-APIKEY': apiKey },
-        params: { incomeType: 'TRANSFER', startTime, limit: 1000, timestamp, signature }
-      });
-      for (const item of res.data || []) net += parseFloat(item.income || 0);
-      console.log(`[NetDeposit] 币安合约转账净额: $${net.toFixed(2)}`);
-    } catch (e) { console.error('[NetDeposit] 币安合约:', e.message); }
+    // 先同步时间
+    await syncBinanceTime();
 
-    // 现货充值
+    // 现货充值（外部充值）
     try {
-      const query = `startTime=${startTime}&timestamp=${timestamp}`;
+      const timestamp = getTimestamp();
+      const recvWindow = 60000;
+      const query = `startTime=${startTime}&timestamp=${timestamp}&recvWindow=${recvWindow}`;
       const signature = crypto.createHmac('sha256', secretKey).update(query).digest('hex');
-      const res = await client.get('https://api.binance.com/sapi/v1/capital/deposit/hisrec', {
+      const res = await client.get(`${getBinanceBase()}/sapi/v1/capital/deposit/hisrec`, {
         headers: { 'X-MBX-APIKEY': apiKey },
-        params: { startTime, timestamp, signature }
+        params: { startTime, timestamp, recvWindow, signature }
       });
+      let depositCount = 0;
       for (const item of res.data || []) {
-        if (item.status === 1 && item.coin === 'USDT') net += parseFloat(item.amount || 0);
+        if (item.status === 1 && item.coin === 'USDT') {
+          const amount = parseFloat(item.amount || 0);
+          net += amount;
+          depositCount++;
+          console.log(`[NetDeposit] 充值记录 #${depositCount}: ${amount.toFixed(2)} USDT, 时间: ${new Date(item.insertTime).toISOString()}`);
+        }
       }
+      console.log(`[NetDeposit] 币安充值总计: $${net.toFixed(2)}, 记录数: ${depositCount}`);
     } catch (e) { console.error('[NetDeposit] 币安充值:', e.message); }
 
-    // 现货提现
+    // 现货提现（外部提现）
     try {
-      const query = `startTime=${startTime}&timestamp=${timestamp}`;
+      const timestamp = getTimestamp();
+      const recvWindow = 60000;
+      const query = `startTime=${startTime}&timestamp=${timestamp}&recvWindow=${recvWindow}`;
       const signature = crypto.createHmac('sha256', secretKey).update(query).digest('hex');
-      const res = await client.get('https://api.binance.com/sapi/v1/capital/withdraw/history', {
+      const res = await client.get(`${getBinanceBase()}/sapi/v1/capital/withdraw/history`, {
         headers: { 'X-MBX-APIKEY': apiKey },
-        params: { startTime, timestamp, signature }
+        params: { startTime, timestamp, recvWindow, signature }
       });
+      let withdrawTotal = 0;
+      let withdrawCount = 0;
       for (const item of res.data || []) {
-        if (item.status === 6 && item.coin === 'USDT') net -= parseFloat(item.amount || 0);
+        if (item.status === 6 && item.coin === 'USDT') {
+          const amount = parseFloat(item.amount || 0);
+          net -= amount;
+          withdrawTotal += amount;
+          withdrawCount++;
+          console.log(`[NetDeposit] 提现记录 #${withdrawCount}: ${amount.toFixed(2)} USDT`);
+        }
       }
-    } catch (e) { console.error('[NetDeposit] 币安提现:', e.message); }
+      console.log(`[NetDeposit] 币安提现总计: $${withdrawTotal.toFixed(2)}, 记录数: ${withdrawCount}`);
+    } catch (e) { 
+      console.error('[NetDeposit] 币安提现:', e.message);
+    }
 
+    // 注意：理财账户转入/转出是内部资金转移，不计入净充值
+    // 合约与资金账户之间的转账也是内部转账，不计入净充值
+    // 只计算外部充值和提现
+
+    console.log(`[NetDeposit] 币安净充值: $${net.toFixed(2)}`);
     return net;
   }
 
@@ -575,4 +787,6 @@ class ExchangeService {
   }
 }
 
-module.exports = new ExchangeService();
+const service = new ExchangeService();
+service.getPublicExchangeId = getPublicExchangeId;
+module.exports = service;

@@ -69,7 +69,7 @@
           <text class="mc-label">当前排名</text>
         </view>
         <view class="mc-item">
-          <text class="mc-val">${{myStats.totalAssets}}</text>
+          <text class="mc-val">${{myStats.totalPoints}}</text>
           <text class="mc-label">总资产</text>
         </view>
       </view>
@@ -80,7 +80,7 @@
   <view class="section-wrap" wx:if="{{!hasLogin}}">
     <view class="join-card">
       <text class="jc-title">🏆 加入数据记录活动</text>
-      <text class="jc-desc">通过专属推荐链接在交易所注册，参与月度/年度数据排名，赢取积分奖励</text>
+      <text class="jc-desc">通过专属推荐链接在平台注册，参与月度/年度数据排名，赢取积分奖励</text>
       <button class="btn-primary" bindtap="goToRegister" style="margin-top:24rpx">立即注册参与</button>
     </view>
   </view>
@@ -97,8 +97,8 @@
       <view class="quick-item" bindtap="goToApiConfig">
         <text class="qi-icon">🔑</text><text class="qi-label">API配置</text>
       </view>
-      <view class="quick-item" bindtap="goToPartner">
-        <text class="qi-icon">💎</text><text class="qi-label">奖励余额</text>
+      <view class="quick-item" bindtap="goToActivity">
+        <text class="qi-icon">🎁</text><text class="qi-label">天天有奖</text>
       </view>
     </view>
   </view>
@@ -112,7 +112,7 @@
     <view class="top3-card" wx:if="{{monthTop3.length > 0}}">
       <view class="top3-row" wx:for="{{monthTop3}}" wx:key="rank" bindtap="goToUserDetail" data-userid="{{item.userId}}">
         <text class="t3-medal">{{item.rank===1?'🥇':item.rank===2?'🥈':'🥉'}}</text>
-        <image class="t3-avatar" src="{{item.avatar || '/images/default-avatar.png'}}" mode="aspectFill"/>
+        <image class="t3-avatar" src="{{item.avatar || '/images/default-avatar.png'}}" mode="aspectFill" binderror="onAvatarError" data-index="{{index}}"/>
         <view class="t3-info">
           <text class="t3-name">{{item.nickname}}</text>
           <text class="t3-days text-muted">统计{{item.days}}天{{item.qualified?' ✓':' (无资格)'}}</text>
@@ -126,6 +126,18 @@
     <view class="empty-state" wx:else style="padding:60rpx 0">
       <text class="empty-icon">🏁</text>
       <text class="empty-desc">本月暂无参赛数据，快去绑定API开始统计</text>
+    </view>
+  </view>
+
+  <!-- 推广码注册弹窗 -->
+  <view class="promo-modal" wx:if="{{showPromoModal}}">
+    <view class="promo-modal-mask" bindtap="closePromoModal"></view>
+    <view class="promo-modal-box">
+      <text class="promo-modal-emoji">🎁</text>
+      <text class="promo-modal-title">每日100U抽奖</text>
+      <text class="promo-modal-desc">填写推广码注册即可参与每日100U抽奖活动！</text>
+      <button class="btn-primary promo-modal-btn" bindtap="promoGoRegister">立即注册参与</button>
+      <text class="promo-modal-close" bindtap="closePromoModal">稍后再说</text>
     </view>
   </view>
 

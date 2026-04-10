@@ -21,15 +21,65 @@
     "disableUseStrict": false,
     "condition": false,
     "swc": false,
-    "disableSWC": true
+    "disableSWC": true,
+    "urlCheck": false
   },
   "compileType": "miniprogram",
   "simulatorPluginLibVersion": {},
   "packOptions": {
-    "ignore": [],
+    "ignore": [
+      {
+        "value": "server",
+        "type": "folder"
+      },
+      {
+        "value": "scripts",
+        "type": "folder"
+      },
+      {
+        "value": "backup",
+        "type": "folder"
+      },
+      {
+        "value": "letsencrypt",
+        "type": "folder"
+      },
+      {
+        "value": "*.md",
+        "type": "file"
+      },
+      {
+        "value": "*.py",
+        "type": "file"
+      },
+      {
+        "value": "*.ps1",
+        "type": "file"
+      },
+      {
+        "value": "*.tar.gz",
+        "type": "file"
+      },
+      {
+        "value": "*.json.lock",
+        "type": "file"
+      },
+      {
+        "value": "copy-db.js",
+        "type": "file"
+      },
+      {
+        "value": "test-env.js",
+        "type": "file"
+      },
+      {
+        "value": "check-api.js",
+        "type": "file"
+      }
+    ],
     "include": []
   },
   "appid": "wx16e7f8b5f44621b3",
   "editorSetting": {},
-  "libVersion": "3.15.0"
+  "libVersion": "3.7.12"
 }

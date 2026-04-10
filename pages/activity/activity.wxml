@@ -5,7 +5,7 @@
   <view class="act-hero">
     <view class="act-hero-glow"></view>
     <text class="act-hero-title">🎁 天天有奖</text>
-    <text class="act-hero-sub">分享即参与，赢取 USDT 奖励</text>
+    <text class="act-hero-sub">分享即参与，赢取 积分 奖励</text>
   </view>
 
   <!-- 天天领100U -->
@@ -23,30 +23,35 @@
     <view class="pc-amount">
       <text class="pc-currency">$</text>
       <text class="pc-num">100</text>
-      <text class="pc-unit">USDT</text>
+      <text class="pc-unit">积分</text>
     </view>
 
     <view class="pc-rule">
       <text class="pr-title">参与方式</text>
-      <text class="pr-text">注册用户将小程序分享至微信群或好友，即视为参与当日抽奖</text>
+      <text class="pr-text">将小程序分享给好友或微信群，分享成功后即可参与当日抽奖</text>
     </view>
 
     <button
       class="btn-primary"
-      wx:if="{{!dailyJoined}}"
-      bindtap="joinDaily"
+      wx:if="{{!dailyJoined && hasLogin}}"
+      open-type="share"
+      data-share-type="daily"
     >立即参与</button>
     <button
+      class="btn-primary"
+      wx:if="{{!dailyJoined && !hasLogin}}"
+      bindtap="goLogin"
+    >登录后参与</button>
+    <button
       class="btn-secondary"
-      wx:else
+      wx:if="{{dailyJoined}}"
       disabled
-    >已参与，明日再来</button>
+    >已参与，明天再来</button>
 
-    <!-- 最近中奖 -->
     <view class="winners-wrap" wx:if="{{dailyWinners.length > 0}}">
       <text class="winners-title">🏆 最近中奖</text>
       <view class="winner-row" wx:for="{{dailyWinners}}" wx:key="index">
-        <text class="wr-name">{{item.nickname}}</text>
+        <text class="wr-name">{{item.uid}}</text>
         <text class="wr-time text-muted">{{item.time}}</text>
         <text class="wr-amount text-gold">+$100</text>
       </view>
@@ -68,40 +73,45 @@
     <view class="pc-amount">
       <text class="pc-currency">$</text>
       <text class="pc-num">1000</text>
-      <text class="pc-unit">USDT</text>
+      <text class="pc-unit">积分</text>
     </view>
 
     <view class="pc-rule">
       <text class="pr-title">参与条件</text>
-      <text class="pr-text">邀请2位好友注册后，将小程序分享至群即可参与</text>
+      <text class="pr-text">本周新邀请2位好友注册并配置API后可参与（每周需不同的新用户）</text>
     </view>
 
     <!-- 邀请进度条 -->
     <view class="invite-progress">
       <view class="ip-header">
-        <text class="ip-label">已邀请好友</text>
-        <text class="ip-count {{inviteCount >= 2 ? 'text-up' : 'text-muted'}}">{{inviteCount}}/2 人</text>
+        <text class="ip-label">本周新邀请好友（已配置API）</text>
+        <text class="ip-count {{newInviteCount >= 2 ? 'text-up' : 'text-muted'}}">{{newInviteCount}}/2 人</text>
       </view>
       <view class="ip-bar">
-        <view class="ip-fill" style="width:{{inviteCount >= 2 ? 100 : inviteCount/2*100}}%"></view>
+        <view class="ip-fill" style="width:{{newInviteCount >= 2 ? 100 : newInviteCount/2*100}}%"></view>
       </view>
     </view>
 
     <button
-      class="btn-gold btn-primary"
-      wx:if="{{!weeklyJoined}}"
+      class="btn-primary"
+      wx:if="{{!weeklyJoined && newInviteCount < 2}}"
+      open-type="share"
+    >去邀请好友</button>
+    <button
+      class="btn-primary"
+      wx:if="{{!weeklyJoined && newInviteCount >= 2}}"
       bindtap="joinWeekly"
-    >{{inviteCount >= 2 ? '立即参与' : '先去邀请好友'}}</button>
+    >立即参与</button>
     <button
       class="btn-secondary"
-      wx:else
+      wx:if="{{weeklyJoined}}"
       disabled
     >已参与，下周再来</button>
 
     <view class="winners-wrap" wx:if="{{weeklyWinners.length > 0}}">
       <text class="winners-title">🏆 本周中奖</text>
       <view class="winner-row" wx:for="{{weeklyWinners}}" wx:key="index">
-        <text class="wr-name">{{item.nickname}}</text>
+        <text class="wr-name">{{item.uid}}</text>
         <text class="wr-time text-muted">{{item.time}}</text>
         <text class="wr-amount text-gold">+$1000</text>
       </view>
@@ -109,21 +119,21 @@
   </view>
 
   <!-- 邀请好友入口 -->
-  <view class="invite-card card" bindtap="inviteFriend">
+  <button class="invite-card card" style="display:flex;border:none;text-align:left;padding:24rpx 28rpx" open-type="share">
     <text class="invite-icon">📤</text>
     <view class="invite-info">
       <text class="invite-title">邀请好友注册</text>
       <text class="invite-desc text-muted">好友注册后计入您的邀请数，可解锁周周奖</text>
     </view>
     <text class="invite-arrow text-accent">›</text>
-  </view>
+  </button>
 
   <!-- 活动规则 -->
   <view class="rules-card card">
     <text class="rules-title">📋 活动说明</text>
-    <text class="rules-item">1. 天天奖：每日0点-24点有效，每人每天只能参与一次</text>
-    <text class="rules-item">2. 周周奖：需要累计邀请满2人注册，每周五23:59截止</text>
-    <text class="rules-item">3. 奖励由管理员在次日/次周审核后发放到账户</text>
+    <text class="rules-item">1. 天天奖：每天分享一次即可参与当日抽奖</text>
+    <text class="rules-item">2. 周周奖：每周需要新邀请2位好友注册并配置API</text>
+    <text class="rules-item">3. 奖励将在次日/次周自动发放到账户</text>
     <text class="rules-item">4. 平台保留最终解释权</text>
   </view>
 

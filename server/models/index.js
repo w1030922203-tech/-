@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 
-// 用户的交易所 API Key（加密存储）
+// 用户的平台 API Key（加密存储）
 const apiConfigSchema = new mongoose.Schema({
   userId:     { type: String, required: true },
   exchange:   { type: String, required: true },
@@ -24,23 +24,22 @@ const rankingRecordSchema = new mongoose.Schema({
   nickname:     { type: String },
   avatar:       { type: String, default: '' },
   exchange:     { type: String },
+  hasFutures:   { type: Boolean, default: false },
 
-  // 月榜维度
   monthRate:    { type: Number, default: 0 },
-  monthDays:    { type: Number, default: 0 },       // 本月已统计天数
-  monthBaseAssets: { type: Number, default: 0 },    // 本月第一天的资产（清零时重置）
+  monthDays:    { type: Number, default: 0 },
+  monthBaseAssets: { type: Number, default: 0 },
 
-  // 年榜维度
   yearRate:     { type: Number, default: 0 },
   yearDays:     { type: Number, default: 0 },
   yearBaseAssets:  { type: Number, default: 0 },
 
-  // 总榜维度（永不清零）
   totalRate:    { type: Number, default: 0 },
   totalDays:    { type: Number, default: 0 },
-  totalBaseAssets: { type: Number, default: 0 },    // 第一次统计时的资产
+  totalBaseAssets: { type: Number, default: 0 },
 
-  totalAssets:  { type: Number, default: 0 },       // 当前总资产
+  totalAssets:  { type: Number, default: 0 },
+  profitAmount: { type: Number, default: 0 },
   updatedAt:    { type: Date, default: Date.now }
 }, { versionKey: false });
 

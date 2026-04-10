@@ -106,6 +106,15 @@
 .ur-name { display: block; font-size: 28rpx; color: #fff; }
 .ur-uid { display: block; font-size: 22rpx; margin-top: 4rpx; }
 
+.ur-right { display: flex; align-items: center; gap: 16rpx; }
+.ur-delete {
+  font-size: 24rpx;
+  color: #ef4444;
+  padding: 8rpx 16rpx;
+  background: rgba(239,68,68,0.1);
+  border-radius: 8rpx;
+}
+
 /* 收益管理 */
 .section-tip { padding: 16rpx 28rpx; font-size: 24rpx; }
 
@@ -209,7 +218,9 @@
 .pi-info { flex: 1; }
 .pi-name { display: block; font-size: 28rpx; color: #fff; margin-bottom: 4rpx; }
 .pi-exchange { display: block; font-size: 22rpx; }
+.pi-right { display: flex; align-items: center; gap: 16rpx; }
 .pi-time { font-size: 22rpx; color: rgba(255,255,255,0.4); }
+.pi-cancel { font-size: 22rpx; color: #ef4444; padding: 4rpx 12rpx; background: rgba(239,68,68,0.1); border-radius: 6rpx; }
 
 /* 开奖设置 */
 .draw-settings {
@@ -281,3 +292,198 @@
 .wi-meta { text-align: right; }
 .wi-type { font-size: 20rpx; padding: 4rpx 12rpx; margin-bottom: 4rpx; display: inline-block; }
 .wi-date { display: block; font-size: 20rpx; color: rgba(255,255,255,0.4); }
+
+/* 代理网络 */
+.network-card {
+  margin-bottom: 16rpx;
+  overflow: hidden;
+}
+
+.nc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx;
+}
+
+.nc-info { flex: 1; }
+.nc-name { display: block; font-size: 30rpx; color: #fff; font-weight: 600; margin-bottom: 4rpx; }
+.nc-meta { display: block; font-size: 22rpx; color: rgba(255,255,255,0.5); }
+
+.nc-right {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.nc-count {
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.6);
+  background: rgba(255,255,255,0.05);
+  padding: 6rpx 12rpx;
+  border-radius: 6rpx;
+}
+
+.nc-earnings {
+  font-size: 28rpx;
+  font-weight: 700;
+}
+
+.nc-arrow {
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.4);
+}
+
+.nc-detail {
+  padding: 0 20rpx 20rpx;
+  border-top: 1rpx solid rgba(255,255,255,0.05);
+}
+
+.nc-actions {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 16rpx;
+  margin-bottom: 16rpx;
+}
+
+.nc-btn {
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+  border: none;
+}
+
+.nc-btn.btn-danger {
+  background: rgba(231,76,60,0.2);
+  color: #e74c3c;
+}
+
+.nc-invitees {
+  margin-top: 12rpx;
+}
+
+.nc-subtitle {
+  display: block;
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.5);
+  margin-bottom: 12rpx;
+}
+
+.nc-invitee {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12rpx 16rpx;
+  background: rgba(255,255,255,0.03);
+  border-radius: 8rpx;
+  margin-bottom: 8rpx;
+}
+
+.ni-info { flex: 1; }
+.ni-name { display: block; font-size: 26rpx; color: #fff; }
+.ni-meta { display: block; font-size: 20rpx; color: rgba(255,255,255,0.4); }
+
+.ni-right {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.ni-earnings {
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.ni-btn {
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+  font-size: 22rpx;
+  border: none;
+}
+
+.nc-all-downlines {
+  margin-top: 20rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid rgba(255,255,255,0.05);
+}
+
+/* 积分兑换 */
+.withdraw-card {
+  margin: 16rpx 24rpx;
+}
+
+.wc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 16rpx;
+  border-bottom: 1rpx solid rgba(255,255,255,0.05);
+  margin-bottom: 16rpx;
+}
+
+.wc-info { flex: 1; }
+.wc-name { display: block; font-size: 30rpx; color: #fff; font-weight: 600; margin-bottom: 4rpx; }
+.wc-uid { display: block; font-size: 22rpx; }
+.wc-amount { font-size: 36rpx; font-weight: 700; }
+
+.wc-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  margin-bottom: 16rpx;
+}
+
+.wc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.wc-label {
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.5);
+}
+
+.wc-value {
+  font-size: 26rpx;
+  color: #fff;
+}
+
+.wc-address {
+  max-width: 400rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wc-actions {
+  display: flex;
+  gap: 16rpx;
+}
+
+.wc-btn {
+  flex: 1;
+  height: 72rpx;
+  line-height: 72rpx;
+  font-size: 28rpx;
+  border-radius: 36rpx;
+  text-align: center;
+  border: none;
+}
+
+.wc-approve {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #fff;
+}
+
+.wc-reject {
+  background: rgba(239,68,68,0.15);
+  color: #ef4444;
+  border: 1rpx solid rgba(239,68,68,0.3);
+}
+
+.wc-status {
+  display: flex;
+  align-items: center;
+  padding-top: 16rpx;
+  border-top: 1rpx solid rgba(255,255,255,0.05);
+}

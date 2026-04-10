@@ -55,7 +55,9 @@
         <text class="at-badge" wx:if="{{stats.pending > 0}}">{{stats.pending}}</text>
       </view>
       <view class="at-item {{activeTab === 'all' ? 'active' : ''}}" bindtap="switchTab" data-tab="all">全部用户</view>
-      <view class="at-item {{activeTab === 'earnings' ? 'active' : ''}}" bindtap="switchTab" data-tab="earnings">收益管理</view>
+      <view class="at-item {{activeTab === 'earnings' ? 'active' : ''}}" bindtap="switchTab" data-tab="earnings">积分管理</view>
+      <view class="at-item {{activeTab === 'withdraw' ? 'active' : ''}}" bindtap="switchTab" data-tab="withdraw">积分兑换</view>
+      <view class="at-item {{activeTab === 'network' ? 'active' : ''}}" bindtap="switchTab" data-tab="network">代理网络</view>
       <view class="at-item {{activeTab === 'activity' ? 'active' : ''}}" bindtap="switchTab" data-tab="activity">活动管理</view>
     </view>
 
@@ -68,7 +70,7 @@
       <view class="user-card card" wx:for="{{pendingUsers}}" wx:key="userId">
         <view class="uc-info">
           <text class="uc-name">{{item.nickname}}</text>
-          <text class="uc-uid text-muted">UID: {{item.uid}} · {{item.exchange}}</text>
+          <text class="uc-uid text-muted">UID: {{item.uid}} · {{item.platform}}</text>
           <text class="uc-time text-muted">申请时间: {{item.createdAt}}</text>
         </view>
         <view class="uc-actions">
@@ -83,26 +85,148 @@
       <view class="user-row card" wx:for="{{allUsers}}" wx:key="userId">
         <view class="ur-info">
           <text class="ur-name">{{item.nickname}}</text>
-          <text class="ur-uid text-muted">{{item.exchange}} · {{item.uid}}</text>
+          <text class="ur-uid text-muted">{{item.platform}} · {{item.uid}}</text>
         </view>
-        <view class="badge badge-green" wx:if="{{item.status === 'approved'}}">已通过</view>
-        <view class="badge badge-yellow" wx:elif="{{item.status === 'pending'}}">待审核</view>
-        <view class="badge badge-red" wx:else>已拒绝</view>
+        <view class="ur-right">
+          <view class="badge badge-green" wx:if="{{item.status === 'approved'}}">已通过</view>
+          <view class="badge badge-yellow" wx:elif="{{item.status === 'pending'}}">待审核</view>
+          <view class="badge badge-red" wx:else>已拒绝</view>
+          <text class="ur-delete" bindtap="deleteUser" data-userid="{{item.userId}}" data-nickname="{{item.nickname}}">删除</text>
+        </view>
       </view>
     </view>
 
-    <!-- 收益管理 -->
+    <!-- 积分管理 -->
     <view wx:elif="{{activeTab === 'earnings'}}">
-      <view class="section-tip text-muted">点击用户可设置收益余额（股东提现用）</view>
+      <view class="section-tip text-muted">点击用户可设置积分余额</view>
       <view class="earnings-row card" wx:for="{{earningsUsers}}" wx:key="userId" bindtap="openEarningsEdit" data-userid="{{item.userId}}">
         <view class="er-info">
           <text class="er-name">{{item.nickname}}</text>
-          <text class="er-uid text-muted">{{item.exchange}}</text>
+          <text class="er-uid text-muted">{{item.platform}} · UID: {{item.uid}}</text>
         </view>
         <view class="er-right">
-          <text class="er-earnings text-gold">${{item.earnings || 0}}</text>
+          <text class="er-earnings text-gold">积分：${{item.earnings || 0}}</text>
           <text class="er-edit text-accent">编辑›</text>
         </view>
+      </view>
+    </view>
+
+    <!-- 积分兑换 -->
+    <view wx:elif="{{activeTab === 'withdraw'}}">
+      <view class="section-tip text-muted">审核用户的积分兑换申请</view>
+      <view wx:if="{{withdrawals.length === 0}}" class="empty-state">
+        <text class="empty-icon">✅</text>
+        <text class="empty-title">暂无兑换申请</text>
+      </view>
+      <view class="withdraw-card card" wx:for="{{withdrawals}}" wx:key="_id">
+        <view class="wc-header">
+          <view class="wc-info">
+            <text class="wc-name">{{item.nickname}}</text>
+            <text class="wc-uid text-muted">{{item.platform}} · UID: {{item.uid}}</text>
+          </view>
+          <text class="wc-amount text-gold">${{item.amount}}</text>
+        </view>
+        <view class="wc-body">
+          <view class="wc-row">
+            <text class="wc-label">兑换方式</text>
+            <text class="wc-value">{{item.method === '积分' ? '积分 转账' : '微信红包'}}</text>
+          </view>
+          <view class="wc-row" wx:if="{{item.method === '积分'}}">
+            <text class="wc-label">收款地址</text>
+            <text class="wc-value wc-address">{{item.address || '未提供'}}</text>
+          </view>
+          <view class="wc-row" wx:if="{{item.method === 'wechat'}}">
+            <text class="wc-label">微信号</text>
+            <text class="wc-value">{{item.wechatId || '未提供'}}</text>
+          </view>
+          <view class="wc-row">
+            <text class="wc-label">申请时间</text>
+            <text class="wc-value">{{item.createdAt}}</text>
+          </view>
+        </view>
+        <view class="wc-actions" wx:if="{{item.status === 'pending'}}">
+          <button class="wc-btn wc-approve" bindtap="reviewWithdrawal" data-id="{{item._id}}" data-action="approve">通过</button>
+          <button class="wc-btn wc-reject" bindtap="reviewWithdrawal" data-id="{{item._id}}" data-action="reject">拒绝</button>
+        </view>
+        <view class="wc-status" wx:if="{{item.status === 'approved'}}">
+          <text class="badge badge-green">已通过</text>
+          <text class="text-muted" style="margin-left:12rpx">处理时间：{{item.processedAt}}</text>
+        </view>
+        <view class="wc-status" wx:if="{{item.status === 'rejected'}}">
+          <text class="badge badge-red">已拒绝</text>
+          <text class="text-muted" style="margin-left:12rpx">原因：{{item.rejectReason || '未知'}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 代理网络 -->
+    <view wx:elif="{{activeTab === 'network'}}">
+      <view class="section-tip text-muted">
+        总用户：{{networkStats.totalUsers}} · 顶级代理：{{networkStats.rootUsers}}
+      </view>
+      
+      <!-- 代理列表 -->
+      <view class="network-card card" wx:for="{{networkData}}" wx:key="openid">
+        <view class="nc-header" bindtap="toggleNetwork" data-openid="{{item.openid}}">
+          <view class="nc-info">
+            <text class="nc-name">{{item.nickname}}</text>
+            <text class="nc-meta text-muted">{{item.platform}} · UID: {{item.uid}}</text>
+          </view>
+          <view class="nc-right">
+            <text class="nc-count">下级 {{item.totalDownlines}} 人</text>
+            <text class="nc-assets text-gold">资产：${{item.totalPoints || 0}}</text>
+            <text class="nc-earnings text-gold">收益：$ {{item.earnings || 0}}</text>
+            <text class="nc-arrow">{{item.expanded ? '▼' : '▶'}}</text>
+          </view>
+        </view>
+        
+        <!-- 展开的详情 -->
+        <view class="nc-detail" wx:if="{{item.expanded}}">
+          <view class="nc-actions">
+            <button class="nc-btn" size="mini" bindtap="openEarningsEditNetwork" data-user="{{item}}">改收益</button>
+            <button class="nc-btn" size="mini" bindtap="openAssetsEdit" data-user="{{item}}">改资产</button>
+            <button class="nc-btn btn-danger" size="mini" bindtap="clearNetwork" data-openid="{{item.openid}}">清除代理</button>
+          </view>
+          
+          <!-- 下级列表 -->
+          <view class="nc-invitees" wx:if="{{item.invitees.length > 0}}">
+            <text class="nc-subtitle">直接下级 ({{item.invitees.length}}人)</text>
+            <view class="nc-invitee" wx:for="{{item.invitees}}" wx:for-item="invitee" wx:key="openid">
+              <view class="ni-info">
+                <text class="ni-name">{{invitee.nickname}}</text>
+                <text class="ni-meta text-muted">{{invitee.platform}} · UID: {{invitee.uid}}</text>
+              </view>
+              <view class="ni-right">
+                <text class="ni-assets text-gold">资产：${{invitee.totalPoints || 0}}</text>
+                <text class="ni-earnings text-gold">收益：$ {{invitee.earnings || 0}}</text>
+                <button class="ni-btn" size="mini" bindtap="openEarningsEditNetwork" data-user="{{invitee}}">改收益</button>
+                <button class="ni-btn" size="mini" bindtap="openAssetsEdit" data-user="{{invitee}}">改资产</button>
+              </view>
+            </view>
+          </view>
+          
+          <!-- 所有下级（递归显示） -->
+          <view class="nc-all-downlines" wx:if="{{item.allDownlines && item.allDownlines.length > 0}}">
+            <text class="nc-subtitle">所有下级 ({{item.allDownlines.length}}人)</text>
+            <view class="nc-invitee" wx:for="{{item.allDownlines}}" wx:for-item="downline" wx:key="openid">
+              <view class="ni-info">
+                <text class="ni-name">{{downline.nickname}}</text>
+                <text class="ni-meta text-muted">{{downline.platform}} · UID: {{downline.uid}}</text>
+              </view>
+              <view class="ni-right">
+                <text class="ni-assets text-gold">资产：${{downline.totalPoints || 0}}</text>
+                <text class="ni-earnings text-gold">收益：$ {{downline.earnings || 0}}</text>
+                <button class="ni-btn" size="mini" bindtap="openEarningsEditNetwork" data-user="{{downline}}">改收益</button>
+                <button class="ni-btn" size="mini" bindtap="openAssetsEdit" data-user="{{downline}}">改资产</button>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+      
+      <view wx:if="{{networkData.length === 0}}" class="empty-state">
+        <text class="empty-icon">🔗</text>
+        <text class="empty-title">暂无代理数据</text>
       </view>
     </view>
 
@@ -127,9 +251,12 @@
           <view class="participant-item" wx:for="{{activityTab === 'daily' ? dailyParticipants : weeklyParticipants}}" wx:key="userId">
             <view class="pi-info">
               <text class="pi-name">{{item.nickname}}</text>
-              <text class="pi-exchange text-muted">{{item.exchange}}</text>
+              <text class="pi-exchange text-muted">{{item.platform}}</text>
             </view>
-            <text class="pi-time text-muted">{{item.joinedAt}}</text>
+            <view class="pi-right">
+              <text class="pi-time text-muted">{{item.joinedAt}}</text>
+              <text class="pi-cancel" bindtap="cancelParticipant" data-userid="{{item.userId}}" data-type="{{activityTab}}">取消</text>
+            </view>
           </view>
           <view wx:if="{{activityTab === 'daily' ? dailyParticipants.length === 0 : weeklyParticipants.length === 0}}" class="empty-state">
             <text class="empty-icon">😢</text>
@@ -145,7 +272,7 @@
         </view>
         <view class="draw-settings card">
           <view class="setting-row">
-            <text class="setting-label">奖金金额（USDT）</text>
+            <text class="setting-label">奖金金额（积分）</text>
             <input class="setting-input" type="digit" placeholder="100" value="{{drawAmount}}" bindinput="onDrawAmountInput" />
           </view>
           <view class="setting-row">
@@ -194,7 +321,7 @@
         <text class="modal-cur">当前收益：<text class="text-gold">${{editEarnings.currentEarnings}}</text></text>
         <input
           class="input-field"
-          placeholder="输入新的收益金额（USDT）"
+          placeholder="输入新的收益金额（积分）"
           type="digit"
           value="{{editEarnings.newAmount}}"
           bindinput="onEarningsInput"
@@ -202,6 +329,26 @@
         <view style="display:flex;gap:16rpx;margin-top:24rpx">
           <button class="btn-secondary" style="flex:1" bindtap="cancelEarningsEdit">取消</button>
           <button class="btn-primary" style="flex:2" bindtap="saveEarnings">确认</button>
+        </view>
+      </view>
+    </view>
+
+    <!-- 资产编辑弹层 -->
+    <view class="modal-mask" wx:if="{{editAssets}}" bindtap="cancelAssetsEdit">
+      <view class="modal-box" catchtap="noop">
+        <text class="modal-title">修改总资产</text>
+        <text class="modal-user text-muted">{{editAssets.nickname}}</text>
+        <text class="modal-cur">当前资产：<text class="text-gold">${{editAssets.currentAssets}}</text></text>
+        <input
+          class="input-field"
+          placeholder="输入新的总资产（积分）"
+          type="digit"
+          value="{{editAssets.newAmount}}"
+          bindinput="onAssetsInput"
+        />
+        <view style="display:flex;gap:16rpx;margin-top:24rpx">
+          <button class="btn-secondary" style="flex:1" bindtap="cancelAssetsEdit">取消</button>
+          <button class="btn-primary" style="flex:2" bindtap="saveAssets">确认</button>
         </view>
       </view>
     </view>

@@ -12,22 +12,21 @@ Page({
   data: {
     readonly: false, targetUserId: null, targetNickname: '',
     hasApiConfig: null,
-    totalAssets: 0, profitAmount: 0, profitRate: 0,
+    totalPoints: 0, profitPoints: 0, profitRate: 0,
     monthRate: 0, monthDays: 0, yearRate: 0, yearDays: 0, totalRate: 0,
     holdings: [], filteredHoldings: [], exchanges:[], activeEx: 'all',
-    chartData:[], chartSummary: null, activeRange: '30d', chartLoading: false,
+    chartData:[], chartSummary: null, chartLoading: false,
     snapshots:[], showSnap: false,
     hideAmount: false, loading: false,
-    
-    // ECharts 延迟加载配置
     ec: {
       lazyLoad: true 
     }
   },
 
   onLoad(o) {
-    this.chartInstance = null; // 初始化绑定到当前 Page 对象上，更安全
+    this.chartInstance = null;
     const readonly = o.readonly === 'true', userId = o.userId || null;
+    console.log('[Assets] onLoad - readonly:', readonly, 'userId:', userId);
     this.setData({ readonly, targetUserId: userId });
     if (readonly && userId) {
       wx.setNavigationBarTitle({ title: '选手资产' });
@@ -38,11 +37,13 @@ Page({
   },
 
   onShow() {
-    if (!this.data.readonly) this.load(null);
+    console.log('[Assets] onShow - readonly:', this.data.readonly);
+    if (!this.data.readonly) {
+      this.load(null);
+    }
   },
 
   onUnload() {
-    // 页面销毁时清理图表内存
     if (this.chartInstance) {
       try {
         this.chartInstance.dispose();
@@ -53,10 +54,6 @@ Page({
     }
   },
 
-  onPullDownRefresh() {
-    this.load(this.data.targetUserId).then(() => wx.stopPullDownRefresh());
-  },
-
   async load(userId) {
     const token = wx.getStorageSync('token');
     if (!token && !userId) {
@@ -65,55 +62,54 @@ Page({
     }
     this.setData({ loading: true });
     try {
-      if (!userId) {
-        const rt = await getApp().getRealtimeData(true);
-        if (rt && rt.message === '未配置 API') {
-          this.setData({ hasApiConfig: false, loading: false });
-          return;
-        }
-        if (rt && rt.success && parseFloat(rt.totalAssets || 0) > 0) {
-          this.processAssets(rt);
-          this._updateChart(rt);
-          return;
-        }
+      const rt = await getApp().getRealtimeData(false);
+      console.log('[Assets] getRealtimeData result:', rt);
+      
+      if (!rt) {
         this.setData({ hasApiConfig: false, loading: false });
         return;
-      } else {
-        const rt = await getApp().getRealtimeData();
-        if (rt && rt.success) {
-          this.processAssets(rt);
+      }
+      if (rt.message === '未配置 API' || rt.hasApiConfig === false) {
+        this.setData({ hasApiConfig: false, loading: false });
+        return;
+      }
+      if (rt.success) {
+        this.processAssets(rt);
+        const chartData = this._convertSnapshotsToChartData(rt.snapshots);
+        if (chartData.length > 0) {
+          this.processChart(chartData, rt.totalRate);
+        } else {
           this._updateChart(rt);
         }
+        this.setData({ loading: false });
+        return;
       }
+      this.setData({ hasApiConfig: false, loading: false });
     } catch (e) {
       console.error('[Assets]', e);
-      if (this.data.hasApiConfig === null && !this.data.totalAssets) {
+      if (this.data.hasApiConfig === null && !this.data.totalPoints) {
         this.setData({ hasApiConfig: false });
       }
-    } finally {
       this.setData({ loading: false });
     }
   },
 
   processAssets(r) {
+    console.log('[Assets] processAssets:', r);
     if (!r) {
       if (this.data.hasApiConfig === null) this.setData({ hasApiConfig: false });
       return;
     }
-    if (r.hasApiConfig === false || (r.message === '未配置API' && !r.success)) {
-      this.setData({ hasApiConfig: false });
-      return;
-    }
-    if (r.success === false || r.error || r.message) {
+    if (r.success === false) {
+      if (r.hasApiConfig === false || r.message === '未配置 API') {
+        this.setData({ hasApiConfig: false });
+      }
       return;
     }
     
-    const totalAssets = parseFloat(r.totalAssets || 0);
-    if (totalAssets === 0 && this.data.totalAssets && parseFloat(this.data.totalAssets) > 0) {
-      return;
-    }
-
-    const raw = r.holdings ||[];
+    const raw = r.holdings || [];
+    console.log('[Assets] holdings count:', raw.length);
+    
     const filteredRaw = raw.filter(h => {
       if (h.symbol === 'USDT') return false;
       if (h.account === 'futures' && h.symbol === 'USDT' && (h.side === 'BALANCE' || h.side === 'NONE')) return false;
@@ -131,48 +127,46 @@ Page({
       pnlRate: parseFloat(h.roe || h.pnlRate || 0).toFixed(2),
       pnlAmt: parseFloat(h.unrealizedProfit || h.pnlAmt || h.pnlAmount || 0).toFixed(2),
       accountLabel: h.account === 'futures' ? '合约' : h.account === 'earn' ? '理财' : '现货',
-      side: h.side || '',
+      side: h.side || (h.account === 'futures' || h.account === 'contract' ? 'LONG' : ''),
       entryPrice: h.entryPrice || 0,
       markPrice: h.markPrice || 0,
-      leverage: h.leverage || 1
+      leverage: h.leverage || 1,
+      amount: h.amount || 0,
+      value: h.value || 0
     });
 
     const mapped = filteredRaw.map(mapHolding);
-    const exchanges = [...new Set(raw.map(h => h.exchange))];
-    const allSnapshots = r.snapshots ||[];
+    const exchanges = [...new Set(raw.map(h => h.platform))];
+    const allSnapshots = r.snapshots || [];
+    
+    console.log('[Assets] mapped holdings:', mapped.length, 'contract:', contractH.length, 'earn:', earnH.length, 'spot:', spotH.length);
     
     const newData = {
       hasApiConfig: true,
-      totalAssets:  parseFloat(r.totalAssets || 0).toFixed(2),
-      profitAmount: parseFloat(r.profitAmount || 0).toFixed(2),
-      profitRate:   parseFloat(r.profitRate   || 0).toFixed(2),
-      monthRate:    parseFloat(r.monthRate    || 0).toFixed(2),
+      totalPoints:  r.totalPoints || '0.00',
+      profitPoints: r.profitPoints || '0.00',
+      profitRate:   r.profitRate || r.totalRate || '0.00',
+      monthRate:    r.monthRate || '0.00',
       monthDays:    r.monthDays || 0,
-      yearRate:     parseFloat(r.yearRate     || 0).toFixed(2),
+      yearRate:     r.yearRate || '0.00',
       yearDays:     r.yearDays  || 0,
-      totalRate:    parseFloat(r.totalRate    || 0).toFixed(2),
+      totalRate:    r.totalRate || '0.00',
       targetNickname: r.nickname || '',
       holdings: mapped,
       filteredHoldings: mapped,
       exchanges,
-      snapshots: allSnapshots.slice(0, 60),
+      snapshots: allSnapshots,
       allSnapshots: allSnapshots
     };
     
     this.setData(newData);
   },
 
-  _convertSnapshotsToChartData(snapshots, range) {
-    if (!snapshots || !snapshots.length) return[];
-    const now = new Date();
-    let days = 7;
-    if (range === '30d') days = 30;
-    else if (range === '90d') days = 90;
-    else if (range === '1y') days = 365;
+  _convertSnapshotsToChartData(snapshots) {
+    if (!snapshots || !snapshots.length) return [];
     
-    const cutoff = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
     const filtered = snapshots
-      .filter(s => new Date(s.date) >= cutoff)
+      .filter(s => s.date && s.date !== 'INITIAL')
       .sort((a, b) => new Date(a.date) - new Date(b.date));
     
     return filtered.map(s => ({
@@ -201,11 +195,11 @@ Page({
     const chartData =[
       {
         date: fullDateStr, label: yesterdayStr,
-        assets: parseFloat(rt.totalAssets || 0).toFixed(2), rate: 0 
+        assets: parseFloat(rt.totalPoints || 0).toFixed(2), rate: 0 
       },
       {
         date: fullDateStr, label: todayStr,
-        assets: parseFloat(rt.totalAssets || 0).toFixed(2), rate: currentRate
+        assets: parseFloat(rt.totalPoints || 0).toFixed(2), rate: currentRate
       }
     ];
     this.processChart(chartData, rt.totalRate);
@@ -287,10 +281,9 @@ Page({
         borderColor: 'rgba(255,255,255,0.1)',
         textStyle: { color: '#fff', fontSize: 12 },
         formatter: function (params) {
-          const val = params[0].value;
+          const val = parseFloat(params[0].value).toFixed(2);
           const prefix = val >= 0 ? '+' : '';
-          const color = val >= 0 ? '#10b981' : '#ef4444';
-          return `${params[0].name}\n收益率: <span style="color:${color};font-weight:bold">${prefix}${val}%</span>`;
+          return params[0].name + '\n收益率：' + prefix + val + '%';
         }
       },
       xAxis: {
@@ -336,23 +329,9 @@ Page({
     };
   },
 
-  async switchRange(e) {
-    const r = e.currentTarget.dataset.r;
-    this.setData({ activeRange: r, chartLoading: true });
-    try {
-      const res = await app.request({ url: '/assets/chart', data: { range: r, userId: this.data.targetUserId || undefined } });
-      this.processChart(res.data ||[], this.data.totalRate);
-    } catch (e) { 
-      const allSnapshots = this.data.allSnapshots ||[];
-      const chartData = this._convertSnapshotsToChartData(allSnapshots, r);
-      this.processChart(chartData, this.data.totalRate);
-    }
-    finally { this.setData({ chartLoading: false }); }
-  },
-
   filterEx(e) {
     const ex = e.currentTarget.dataset.ex;
-    const list = ex === 'all' ? this.data.holdings : this.data.holdings.filter(h => h.exchange === ex);
+    const list = ex === 'all' ? this.data.holdings : this.data.holdings.filter(h => h.platform === ex);
     this.setData({ activeEx: ex, filteredHoldings: list });
   },
 

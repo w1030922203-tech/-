@@ -3,10 +3,14 @@ const express = require('express');
 const router  = express.Router();
 const User    = require('../models/User');
 const { RankingRecord } = require('../models/index');
+const ExchangeService = require('../services/exchangeService');
 
 function adminAuth(req, res, next) {
   const token = req.headers['x-admin-token'];
-  if (!token || token !== process.env.ADMIN_TOKEN) {
+  const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
+  const adminTokenExpected = process.env.ADMIN_TOKEN || 'admin_session_token_123456789';
+  
+  if (!token || (token !== adminPassword && token !== adminTokenExpected)) {
     return res.status(401).json({ error: '无权限' });
   }
   next();
@@ -28,7 +32,7 @@ router.get('/users', adminAuth, async (req, res) => {
     const { status, search } = req.query;
     const query = status ? { status } : {};
     
-    // 搜索功能：支持昵称、UID、交易所
+    // 搜索功能：支持昵称、UID、平台
     if (search) {
       const searchRegex = new RegExp(search, 'i');
       query.$or = [
@@ -53,14 +57,15 @@ router.get('/users', adminAuth, async (req, res) => {
         userId:     u.openid,
         nickname:   u.nickname,
         uid:        u.uid,
-        exchange:   u.exchange,
+        platform:   ExchangeService.getPublicExchangeId(u.exchange),
         status:     u.status,
         rejectReason: u.rejectReason,
         isAdmin:    u.isAdmin,
         invitedBy:  u.invitedBy,
         inviterNickname: userMap[u.invitedBy] ? userMap[u.invitedBy].nickname : '',
+        referralValid: u.referralValid !== false,
         earnings:   u.earnings || 0,
-        totalAssets: rMap[u.openid]?.totalAssets || 0,
+        totalPoints: rMap[u.openid]?.totalAssets || 0,
         monthRate:   rMap[u.openid]?.monthRate   || 0,
         createdAt:  u.createdAt?.toISOString().slice(0, 10)
       }))
@@ -136,7 +141,7 @@ router.post('/set-winner', adminAuth, async (req, res) => {
     const weekNum = getWeekNum();
 
     await Winner.create({
-      userId, nickname: user.nickname, type, amount: parseFloat(amount),
+      userId, uid: user.uid, nickname: user.nickname, type, amount: parseFloat(amount),
       date: today, week: weekNum
     });
 
@@ -168,7 +173,81 @@ function getWeekNum() {
   return `${year}-W${String(week).padStart(2, '0')}`;
 }
 
-module.exports = router;
+// ===== 交易员管理 =====
+const TraderSyncService = require('../services/traderSyncService');
+
+// 获取所有交易员
+router.get('/traders', adminAuth, async (req, res) => {
+  try {
+    const traders = await TraderSyncService.getAllTraders();
+    res.json({ success: true, traders });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// 添加交易员
+router.post('/traders', adminAuth, async (req, res) => {
+  try {
+    const trader = await TraderSyncService.addTrader(req.body);
+    res.json({ success: true, trader });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// 更新交易员持仓
+router.post('/traders/:traderId/positions', adminAuth, async (req, res) => {
+  try {
+    const { positions, stats } = req.body;
+    const result = await TraderSyncService.updateTraderPositions(req.params.traderId, positions, stats);
+    res.json({ success: true, ...result });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// 删除交易员
+router.delete('/traders/:traderId', adminAuth, async (req, res) => {
+  try {
+    await TraderSyncService.deleteTrader(req.params.traderId);
+    res.json({ success: true });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// 切换同步状态
+router.post('/traders/:traderId/toggle-sync', adminAuth, async (req, res) => {
+  try {
+    const { enabled } = req.body;
+    await TraderSyncService.toggleSync(req.params.traderId, enabled);
+    res.json({ success: true });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+const TraderCrawlerService = require('../services/traderCrawlerService');
+
+router.post('/traders/auto-sync', adminAuth, async (req, res) => {
+  try {
+    const { limit = 20, force = false } = req.body;
+    const result = await TraderCrawlerService.runFullSync(limit, force);
+    res.json({ success: true, ...result });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+router.post('/traders/sync-positions', adminAuth, async (req, res) => {
+  try {
+    const result = await TraderCrawlerService.syncAllTraderPositions();
+    res.json({ success: true, ...result });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
 
 // ===== 推荐链接管理 =====
 const RefLink = require('../models/RefLink');
@@ -228,28 +307,27 @@ router.post('/review-comment', adminAuth, async(req,res)=>{
   } catch(e){ res.status(500).json({error:e.message}); }
 });
 
-// ===== 提现审核 =====
-const {Withdrawal}=require('./partner');
-router.get('/withdrawals', adminAuth, async(req,res)=>{
+// ===== 兑换审核 =====
+const {Exchange}=require('./partner');
+router.get('/exchanges', adminAuth, async(req,res)=>{
   try {
     const {status='pending'}=req.query;
-    const wds=await Withdrawal.find({status}).sort({createdAt:-1}).lean();
-    const users=await User.find({openid:{$in:wds.map(w=>w.userId)}}).lean();
+    const exchanges=await Exchange.find({status}).sort({createdAt:-1}).lean();
+    const users=await User.find({openid:{$in:exchanges.map(e=>e.userId)}}).lean();
     const uMap={}; users.forEach(u=>uMap[u.openid]=u);
-    res.json(wds.map(w=>({...w, nickname:uMap[w.userId]?.nickname||'未知用户', exchange:uMap[w.userId]?.exchange||'', uid:uMap[w.userId]?.uid||''})));
+    res.json(exchanges.map(e=>({...e, nickname:uMap[e.userId]?.nickname||'未知用户', platform:ExchangeService.getPublicExchangeId(uMap[e.userId]?.exchange||''), uid:uMap[e.userId]?.uid||''})));
   } catch(e){ res.status(500).json({error:e.message}); }
 });
-router.post('/withdrawal-review', adminAuth, async(req,res)=>{
+router.post('/exchange-review', adminAuth, async(req,res)=>{
   try {
     const {id,action,rejectReason}=req.body;
-    const wd=await Withdrawal.findById(id);
-    if(!wd) return res.status(404).json({error:'不存在'});
+    const ex=await Exchange.findById(id);
+    if(!ex) return res.status(404).json({error:'不存在'});
     if(action==='approve'){
-      await Withdrawal.findByIdAndUpdate(id,{status:'approved',processedAt:new Date()});
-      // 扣除用户余额
-      await User.updateOne({openid:wd.userId},{$inc:{earnings:-wd.amount}});
+      await Exchange.findByIdAndUpdate(id,{status:'approved',processedAt:new Date()});
+      await User.updateOne({openid:ex.userId},{$inc:{earnings:-ex.amount}});
     } else {
-      await Withdrawal.findByIdAndUpdate(id,{status:'rejected',rejectReason:rejectReason||'',processedAt:new Date()});
+      await Exchange.findByIdAndUpdate(id,{status:'rejected',rejectReason:rejectReason||'',processedAt:new Date()});
     }
     res.json({success:true});
   } catch(e){ res.status(500).json({error:e.message}); }
@@ -273,30 +351,41 @@ router.post('/add-bonus', adminAuth, async(req,res)=>{
 // GET /api/admin/network - 获取分级代理网络（邀请关系链）
 router.get('/network', adminAuth, async (req, res) => {
   try {
-    const allUsers = await User.find().select('openid nickname invitedBy status createdAt').lean();
+    const allUsers = await User.find()
+      .select('openid nickname invitedBy status createdAt exchange uid earnings')
+      .lean();
     
     // 构建用户映射
     const userMap = {};
     allUsers.forEach(u => {
       userMap[u.openid] = {
         ...u,
-        invitees: [] // 下级列表
+        platform: ExchangeService.getPublicExchangeId(u.exchange),
+        invitees: [],
+        allDownlines: []
       };
     });
     
     // 构建邀请关系树
-    const roots = []; // 顶级用户（没有邀请人）
+    const roots = [];
     allUsers.forEach(u => {
       if (u.invitedBy && userMap[u.invitedBy]) {
-        // 有邀请人，添加到邀请人的下级列表
         userMap[u.invitedBy].invitees.push(userMap[u.openid]);
       } else {
-        // 没有邀请人，是顶级用户
         roots.push(userMap[u.openid]);
       }
     });
     
-    // 递归计算每个用户的下级总数（包括间接下级）
+    function collectAllDownlines(user) {
+      const all = [];
+      user.invitees.forEach(invitee => {
+        all.push(invitee);
+        const subDownlines = collectAllDownlines(invitee);
+        all.push(...subDownlines);
+      });
+      return all;
+    }
+    
     function countDownlines(user) {
       let count = user.invitees.length;
       user.invitees.forEach(invitee => {
@@ -305,26 +394,17 @@ router.get('/network', adminAuth, async (req, res) => {
       return count;
     }
     
-    // 递归构建关系链文本
-    function buildChain(user, depth = 0) {
-      let text = '  '.repeat(depth) + `└─ ${user.nickname} (${user.status})\n`;
-      user.invitees.forEach(invitee => {
-        text += buildChain(invitee, depth + 1);
-      });
-      return text;
-    }
-    
-    // 计算每个用户的团队数据
-    const networkData = roots.map(root => {
-      const totalDownlines = countDownlines(root);
+    const networkData = allUsers.map(u => {
+      const totalDownlines = countDownlines(userMap[u.openid]);
+      const allDownlines = collectAllDownlines(userMap[u.openid]);
       return {
-        ...root,
+        ...u,
+        platform: ExchangeService.getPublicExchangeId(u.exchange),
         totalDownlines,
-        chain: buildChain(root)
+        allDownlines
       };
     });
     
-    // 按团队大小排序
     networkData.sort((a, b) => b.totalDownlines - a.totalDownlines);
     
     res.json({
@@ -337,3 +417,169 @@ router.get('/network', adminAuth, async (req, res) => {
     res.status(500).json({ error: e.message });
   }
 });
+
+// POST /api/admin/clear-network - 清除用户代理关系
+router.post('/clear-network', adminAuth, async (req, res) => {
+  try {
+    const { userId } = req.body;
+    if (!userId) {
+      return res.status(400).json({ success: false, message: '缺少用户ID' });
+    }
+
+    // 清除该用户的邀请人
+    await User.updateOne(
+      { openid: userId },
+      { $unset: { invitedBy: 1 } }
+    );
+
+    // 清除所有以该用户为邀请人的下级的邀请关系
+    await User.updateMany(
+      { invitedBy: userId },
+      { $unset: { invitedBy: 1 } }
+    );
+
+    res.json({ success: true, message: '代理关系已清除' });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// POST /api/admin/update-earnings - 修改用户收益
+router.post('/update-earnings', adminAuth, async (req, res) => {
+  try {
+    const { userId, newAmount } = req.body;
+    if (!userId || newAmount === undefined) {
+      return res.status(400).json({ success: false, message: '缺少参数' });
+    }
+
+    await User.updateOne(
+      { openid: userId },
+      { $set: { earnings: parseFloat(newAmount) } }
+    );
+
+    res.json({ success: true, message: '收益已更新' });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// POST /api/admin/update-assets - 修改用户总资产
+router.post('/update-assets', adminAuth, async (req, res) => {
+  try {
+    const { userId, newAssets } = req.body;
+    if (!userId || newAssets === undefined) {
+      return res.status(400).json({ success: false, message: '缺少参数' });
+    }
+
+    const { RankingRecord } = require('../models/index');
+    
+    // 更新 RankingRecord 中的总资产
+    await RankingRecord.findOneAndUpdate(
+      { userId },
+      { $set: { totalAssets: parseFloat(newAssets) } },
+      { upsert: true }
+    );
+
+    res.json({ success: true, message: '总资产已更新' });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// POST /api/admin/delete-user - 删除用户
+router.post('/delete-user', adminAuth, async (req, res) => {
+  try {
+    const { userId } = req.body;
+    if (!userId) {
+      return res.status(400).json({ success: false, message: '缺少用户ID' });
+    }
+
+    const AssetSnapshot = require('../models/AssetSnapshot');
+    const EarningsRecord = require('../models/EarningsRecord');
+    
+    // 删除用户相关数据
+    await Promise.all([
+      User.deleteOne({ openid: userId }),
+      RankingRecord.deleteOne({ userId }),
+      AssetSnapshot.deleteMany({ userId }),
+      EarningsRecord.deleteMany({ userId })
+    ]);
+
+    res.json({ success: true, message: '用户已删除' });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// POST /api/admin/toggle-referral - 切换用户推荐有效性
+router.post('/toggle-referral', adminAuth, async (req, res) => {
+  try {
+    const { userId, valid } = req.body;
+    if (!userId) {
+      return res.status(400).json({ success: false, message: '缺少用户ID' });
+    }
+
+    await User.updateOne(
+      { openid: userId },
+      { $set: { referralValid: valid } }
+    );
+
+    res.json({ success: true, message: valid ? '已设为有效' : '已设为无效' });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+router.get('/promo-users', adminAuth, async (req, res) => {
+  try {
+    const usersWithPromoCode = await User.find({ promoCode: { $exists: true, $nin: ['', null] } }).lean();
+    const promoUsers = [];
+    for (const u of usersWithPromoCode) {
+      const referredUsers = await User.find({ invitedBy: u.openid }).lean();
+      promoUsers.push({
+        openid: u.openid,
+        nickname: u.nickname,
+        exchange: u.exchange,
+        uid: u.uid,
+        promoCode: u.promoCode,
+        earnings: u.earnings || 0,
+        referredUsers: referredUsers.map(ru => ({
+          openid: ru.openid,
+          nickname: ru.nickname,
+          exchange: ru.exchange,
+          uid: ru.uid,
+          earnings: ru.earnings || 0,
+          invitedByPromoCode: ru.invitedByPromoCode || ''
+        }))
+      });
+    }
+    const promoCodeReferred = await User.find({ invitedByPromoCode: { $ne: '' }, invitedBy: '' }).lean();
+    for (const ru of promoCodeReferred) {
+      const referrer = await User.findOne({ promoCode: ru.invitedByPromoCode }).lean();
+      if (referrer && !usersWithPromoCode.find(u => u.openid === referrer.openid)) {
+        const otherReferred = await User.find({ invitedBy: referrer.openid }).lean();
+        promoUsers.push({
+          openid: referrer.openid,
+          nickname: referrer.nickname,
+          exchange: referrer.exchange,
+          uid: referrer.uid,
+          promoCode: referrer.promoCode,
+          earnings: referrer.earnings || 0,
+          referredUsers: otherReferred.map(r => ({
+            openid: r.openid,
+            nickname: r.nickname,
+            exchange: r.exchange,
+            uid: r.uid,
+            earnings: r.earnings || 0,
+            invitedByPromoCode: r.invitedByPromoCode || ''
+          }))
+        });
+      }
+    }
+    res.json({ promoUsers });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+module.exports = router;

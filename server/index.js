@@ -1,4 +1,4 @@
-require('dotenv').config();
+require('dotenv').config({ path: __dirname + '/.env' });
 const express  = require('express');
 const mongoose = require('mongoose');
 const cors     = require('cors');
@@ -7,7 +7,8 @@ const cron     = require('node-cron');
 const app = express();
 app.use(cors());
 app.use(express.json());
-app.use(express.static('public'));
+const path = require('path');
+app.use(express.static(path.join(__dirname, 'public')));
 
 // 请求日志中间件
 app.use((req, res, next) => {
@@ -24,6 +25,10 @@ app.use('/api/api-config', require('./routes/apiConfig'));
 app.use('/api/activity',   require('./routes/activity'));
 app.use('/api/partner',    require('./routes/partner'));
 app.use('/api/community',  require('./routes/community'));
+app.use('/tg/api',        require('./routes/telegram'));
+app.use('/api/quant',     require('./routes/quant'));
+
+app.use('/tg', express.static(path.join(__dirname, 'public/web')));
 
 app.get('/health', (req,res)=>res.json({ok:true,time:new Date().toISOString()}));
 
@@ -41,15 +46,25 @@ app.get('/api/ref-links', async (req, res) => {
   }
 });
 
-mongoose.connect(process.env.MONGODB_URI||'mongodb://localhost:27017/crypto_contest')
-  .then(()=>console.log('✅ MongoDB 已连接'))
+mongoose.connect(process.env.MONGODB_URI||'mongodb://localhost:27017/start_contest')
+  .then(async ()=>{
+    console.log('✅ MongoDB 已连接');
+    
+    const SnapshotService = require('./services/snapshotService');
+    const RankingService  = require('./services/rankingService');
+    const ActivityService = require('./services/activityService');
+    const QuantScheduler  = require('./services/quantScheduler');
+    
+    console.log('[QuantMonitor] 启动量化监控...');
+    await QuantScheduler.start();
+  })
   .catch(e=>console.error('❌ MongoDB 连接失败:',e));
 
 const SnapshotService = require('./services/snapshotService');
 const RankingService  = require('./services/rankingService');
 const ActivityService = require('./services/activityService');
+const QuantScheduler  = require('./services/quantScheduler');
 
-// 每小时快照（整点过 5 分钟执行）
 cron.schedule('5 * * * *',  async()=>{ console.log('[Cron] 每小时快照...'); await SnapshotService.takeAllHourlySnapshots(); }, {timezone:'Asia/Shanghai'});
 cron.schedule('10 0 1 * *', async()=>{ await RankingService.resetMonthRanking(); }, {timezone:'Asia/Shanghai'});
 cron.schedule('15 0 1 1 *', async()=>{ await RankingService.resetYearRanking(); },  {timezone:'Asia/Shanghai'});

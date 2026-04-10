@@ -112,11 +112,6 @@ page {
 .rk-my-rate { display: block; font-size: 56rpx; font-weight: 800; line-height: 1; font-family: 'DIN Alternate', sans-serif; }
 .rk-my-rate-label { display: block; font-size: 22rpx; color: rgba(255, 255, 255, 0.5); margin-top: 12rpx; background: rgba(255, 255, 255, 0.06); padding: 4rpx 16rpx; border-radius: 20rpx; }
 
-/* 徽章 */
-.rk-badge { display: inline-flex; align-items: center; font-size: 20rpx; padding: 6rpx 12rpx; border-radius: 12rpx; font-weight: 600; }
-.rk-badge-green { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1rpx solid rgba(52, 211, 153, 0.2); }
-.rk-badge-gray { background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.5); }
-
 /* 规则说明 */
 .rk-rule-bar { margin: 24rpx 32rpx 0; padding: 24rpx; background: rgba(255, 255, 255, 0.03); border-radius: 20rpx; border: 1rpx solid rgba(255, 255, 255, 0.05); }
 .rk-rule-desc { display: block; font-size: 24rpx; color: rgba(255, 255, 255, 0.7); margin-bottom: 16rpx; font-weight: 500; }
@@ -239,9 +234,8 @@ page {
 }
 .rk-h-rank { width: 60rpx; text-align: center; }
 .rk-h-user { flex: 1; padding-left: 24rpx; }
-.rk-h-days { width: 90rpx; text-align: center; }
-.rk-h-assets { width: 150rpx; text-align: right; }
-.rk-h-rate { width: 140rpx; text-align: right; }
+.rk-h-days { width: 100rpx; text-align: center; }
+.rk-h-rate { width: 160rpx; text-align: right; }
 
 .rk-list-container {
   padding: 0 32rpx;
@@ -269,11 +263,59 @@ page {
 .rk-user-info { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 6rpx; }
 .rk-user-name { display: block; font-size: 28rpx; font-weight: 600; color: #e2e8f0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rk-user-meta { display: flex; align-items: center; gap: 12rpx; }
-.rk-user-exchange { font-size: 20rpx; color: rgba(255, 255, 255, 0.4); }
 
-.rk-item-days { width: 90rpx; text-align: center; font-size: 24rpx; color: rgba(255, 255, 255, 0.6); font-weight: 500; }
-.rk-item-assets { width: 150rpx; text-align: right; font-size: 24rpx; color: #cbd5e1; font-family: 'DIN Alternate', sans-serif; }
-.rk-item-rate { width: 140rpx; text-align: right; }
+.rk-platform {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48rpx;
+  height: 28rpx;
+  border-radius: 6rpx;
+  font-weight: 700;
+}
+.rk-platform-icon { font-size: 18rpx; letter-spacing: 0; }
+.rk-platform.binance { background: linear-gradient(135deg, #f0b90b 0%, #d4a00a 100%); color: #0b0b14; }
+.rk-platform.okx { background: linear-gradient(135deg, #ffffff 0%, #e5e5e5 100%); color: #0b0b14; }
+.rk-platform.huobi { background: linear-gradient(135deg, #1e6dff 0%, #0d4fd4 100%); color: #ffffff; }
+.rk-platform.gate { background: linear-gradient(135deg, #00d4aa 0%, #00b894 100%); color: #0b0b14; }
+.rk-platform.default { background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.4); }
+
+.rk-status-dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.rk-status-dot.qualified {
+  background: #10b981;
+  box-shadow: 0 0 8rpx rgba(16, 185, 129, 0.5);
+}
+.rk-status-dot.unqualified {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.rk-status-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  font-size: 22rpx;
+  padding: 8rpx 16rpx;
+  border-radius: 20rpx;
+  font-weight: 500;
+}
+.rk-status-indicator.qualified {
+  background: rgba(16, 185, 129, 0.12);
+  color: #34d399;
+  border: 1rpx solid rgba(52, 211, 153, 0.15);
+}
+.rk-status-indicator.unqualified {
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.5);
+  border: 1rpx solid rgba(255, 255, 255, 0.08);
+}
+
+.rk-item-days { width: 100rpx; text-align: center; font-size: 24rpx; color: rgba(255, 255, 255, 0.6); font-weight: 500; }
+.rk-item-rate { width: 160rpx; text-align: right; }
 .rk-rate-value { font-size: 30rpx; font-weight: 700; font-family: 'DIN Alternate', sans-serif; }
 
 /* 加载状态 */

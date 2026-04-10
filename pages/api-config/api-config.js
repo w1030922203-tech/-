@@ -4,11 +4,11 @@ const app = getApp();
 Page({
   data: {
     userStatus: null,
-    exchanges: [
-      { id:'binance', name:'Binance', icon:'/images/binance.png', needPassphrase:false, connected:false, apiKey:'', secretKey:'', passphrase:'' },
-      { id:'okx',     name:'OKX',       icon:'/images/okx.png',     needPassphrase:true,  connected:false, apiKey:'', secretKey:'', passphrase:'' },
-      { id:'huobi',   name:'HTX',       icon:'/images/huobi.png',   needPassphrase:false, connected:false, apiKey:'', secretKey:'', passphrase:'' },
-      { id:'gate',    name:'Gate.io',   icon:'/images/gate.png',    needPassphrase:true,  connected:false, apiKey:'', secretKey:'', passphrase:'' }
+    platforms: [
+      { id:'binance', name:'bian', icon:'/images/bian.png', needPassphrase:false, connected:false, expanded:false, apiKey:'', secretKey:'', passphrase:'' },
+      { id:'okx', name:'ouyi', icon:'/images/ouyi.png', needPassphrase:true,  connected:false, expanded:false, apiKey:'', secretKey:'', passphrase:'' },
+      { id:'huobi', name:'huobi', icon:'/images/huobi.png', needPassphrase:false, connected:false, expanded:false, apiKey:'', secretKey:'', passphrase:'' },
+      { id:'gate', name:'gate', icon:'/images/gate.png', needPassphrase:true,  connected:false, expanded:false, apiKey:'', secretKey:'', passphrase:'' }
     ],
     testing: {}
   },
@@ -17,12 +17,21 @@ Page({
     this.init(); 
   },
   onShow()  { 
-    // 页面显示时恢复输入数据（不从服务器重新加载，避免覆盖用户输入）
     this.restoreInputData();
   },
   onHide() {
-    // 页面隐藏时保存输入数据
     this.saveInputData();
+  },
+
+  togglePlatform(e) {
+    const id = e.currentTarget.dataset.id;
+    const platforms = this.data.platforms.map(p => {
+      if (p.id === id) {
+        return { ...p, expanded: !p.expanded };
+      }
+      return { ...p, expanded: false };
+    });
+    this.setData({ platforms });
   },
 
   async init() {
@@ -35,7 +44,6 @@ Page({
     }
 
     this.setData({ userStatus: userInfo?.status || 'pending' });
-    if (userInfo?.status !== 'approved') return;
 
     try {
       const res = await app.request({ url: '/api-config/list' });
@@ -44,7 +52,7 @@ Page({
       // 检查是否有本地保存的输入数据
       const localInputData = wx.getStorageSync('apiConfigInputData') || {};
       
-      const exchanges = this.data.exchanges.map(ex => {
+      const platforms = this.data.platforms.map(ex => {
         // 如果有本地输入数据，优先使用本地数据
         const localData = localInputData[ex.id];
         if (localData && localData.apiKey) {
@@ -66,16 +74,16 @@ Page({
           passphrase:saved[ex.id] ? '••••••••' : ''
         };
       });
-      this.setData({ exchanges });
+      this.setData({ platforms });
     } catch (e) {}
   },
 
   onInput(e) {
     const { id, field } = e.currentTarget.dataset;
-    const exchanges = this.data.exchanges.map(ex =>
+    const platforms = this.data.platforms.map(ex =>
       ex.id === id ? { ...ex, [field]: e.detail.value } : ex
     );
-    this.setData({ exchanges });
+    this.setData({ platforms });
     // 实时保存输入数据
     this.saveInputData();
   },
@@ -83,7 +91,7 @@ Page({
   // 保存输入数据到本地存储
   saveInputData() {
     const inputData = {};
-    this.data.exchanges.forEach(ex => {
+    this.data.platforms.forEach(ex => {
       // 只保存未加密的输入数据（非••••••••格式）
       if (ex.apiKey && !ex.apiKey.startsWith('••••••••')) {
         inputData[ex.id] = {
@@ -99,7 +107,7 @@ Page({
   // 从本地存储恢复输入数据
   restoreInputData() {
     const savedData = wx.getStorageSync('apiConfigInputData') || {};
-    const exchanges = this.data.exchanges.map(ex => {
+    const platforms = this.data.platforms.map(ex => {
       const saved = savedData[ex.id];
       if (saved) {
         // 如果已有保存的数据，且当前显示的是加密数据，则恢复真实数据
@@ -112,12 +120,12 @@ Page({
       }
       return ex;
     });
-    this.setData({ exchanges });
+    this.setData({ platforms });
   },
 
   async testConnection(e) {
     const id = e.currentTarget.dataset.id;
-    const ex = this.data.exchanges.find(x => x.id === id);
+    const ex = this.data.platforms.find(x => x.id === id);
     if (!ex.apiKey || !ex.secretKey) {
       wx.showToast({ title: '请先填写 API Key', icon: 'none' }); return;
     }
@@ -125,11 +133,11 @@ Page({
     try {
       const res = await app.request({
         url: '/api-config/test', method: 'POST',
-        data: { exchange: id, apiKey: ex.apiKey, secretKey: ex.secretKey, passphrase: ex.passphrase }
+        data: { platform: id, apiKey: ex.apiKey, secretKey: ex.secretKey, passphrase: ex.passphrase }
       });
       wx.showModal({
         title: res.success ? '✅ 连接成功' : '❌ 连接失败',
-        content: res.message || (res.success ? '已成功连接到交易所' : '请检查API Key是否正确'),
+        content: res.message || (res.success ? '已成功连接到平台' : '请检查API Key是否正确'),
         showCancel: false
       });
     } catch (e) {
@@ -141,30 +149,32 @@ Page({
 
   async saveApiKey(e) {
     const id = e.currentTarget.dataset.id;
-    const ex = this.data.exchanges.find(x => x.id === id);
+    const ex = this.data.platforms.find(x => x.id === id);
     if (!ex.apiKey || ex.apiKey.startsWith('••••')) {
       wx.showToast({ title: '请输入新的 API Key', icon: 'none' }); return;
     }
     try {
       const res = await app.request({
         url: '/api-config/save', method: 'POST',
-        data: { exchange: id, apiKey: ex.apiKey, secretKey: ex.secretKey, passphrase: ex.passphrase || '' }
+        data: { platform: id, apiKey: ex.apiKey, secretKey: ex.secretKey, passphrase: ex.passphrase || '' }
       });
       if (res.success) {
         // 清除本地保存的输入数据
         wx.removeStorageSync('apiConfigInputData');
         
-        // 立即跳转到首页
-        wx.switchTab({ url: '/pages/index/index' });
-        
-        // 在首页显示保存成功提示
-        wx.showToast({ title: 'API配置保存成功', icon: 'success' });
+        // 确保 globalData 同步
+        const userInfo = wx.getStorageSync('userInfo');
+        const token = wx.getStorageSync('token');
+        if (userInfo && token) {
+          app.globalData.userInfo = userInfo;
+          app.globalData.token = token;
+          app.globalData.openid = userInfo.openid;
+        }
         
         app.globalData.apiKeysUpdated = true;
-        const exchanges = this.data.exchanges.map(x =>
-          x.id === id ? { ...x, connected: true } : x
-        );
-        this.setData({ exchanges });
+        
+        wx.showToast({ title: '保存成功', icon: 'success' });
+        wx.switchTab({ url: '/pages/index/index' });
       }
     } catch (e) {
       wx.showToast({ title: '保存失败，请重试', icon: 'none' });
@@ -174,16 +184,16 @@ Page({
   async deleteApiKey(e) {
     const id = e.currentTarget.dataset.id;
     const m  = await new Promise(resolve => wx.showModal({
-      title: '确认删除', content: '删除后该交易所不再计入收益统计',
+      title: '确认删除', content: '删除后该平台不再计入收益统计',
       confirmColor: '#ef4444', success: resolve
     }));
     if (!m.confirm) return;
     try {
       await app.request({ url: `/api-config/delete/${id}`, method: 'DELETE' });
-      const exchanges = this.data.exchanges.map(x =>
+      const platforms = this.data.platforms.map(x =>
         x.id === id ? { ...x, connected: false, apiKey:'', secretKey:'', passphrase:'' } : x
       );
-      this.setData({ exchanges });
+      this.setData({ platforms });
       wx.showToast({ title: '已删除', icon: 'success' });
     } catch (e) {
       wx.showToast({ title: '操作失败', icon: 'none' });
